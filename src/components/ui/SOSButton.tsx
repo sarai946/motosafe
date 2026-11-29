@@ -1,174 +1,180 @@
 'use client'
 import React, { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
+import { supabase } from '@/lib/supabase'
 
-interface Servicio {
-  id: string
-  emoji: string
-  label: string
-  color: string
-  accion: () => void
-}
+type Paso = 'cerrado' | 'menu' | 'reten_sentido' | 'reten_ok' | 'ambulancia_ok'
 
 interface Props {
   userId?: string
 }
 
 export default function SOSButton({ userId }: Props) {
-  const router = useRouter()
-  const [abierto, setAbierto] = useState(false)
-  const [obteniendo, setObteniendo] = useState(false)
+  const [paso, setPaso] = useState<Paso>('cerrado')
+  const [ubicacion, setUbicacion] = useState<{ lat: number; lng: number } | null>(null)
+  const [guardando, setGuardando] = useState(false)
 
-  const obtenerUbicacion = (): Promise<{ lat: number; lng: number } | null> => {
-    return new Promise((resolve) => {
+  const obtenerUbicacion = (): Promise<{ lat: number; lng: number } | null> =>
+    new Promise(resolve => {
       if (!navigator.geolocation) { resolve(null); return }
       navigator.geolocation.getCurrentPosition(
-        (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
         () => resolve(null),
         { enableHighAccuracy: true, timeout: 8000 }
       )
     })
-  }
 
-  const activarServicio = async (tipo: string, numero?: string) => {
-    setAbierto(false)
-    setObteniendo(true)
-    toast.loading('Obteniendo tu ubicación...', { id: 'sos-loc' })
+  const abrirMenu = async () => {
+    setPaso('menu')
+    // Obtener ubicación en segundo plano
     const loc = await obtenerUbicacion()
-    toast.dismiss('sos-loc')
-    setObteniendo(false)
-
-    if (tipo === 'ambulancia') {
-      const id = `sol-${Date.now()}`
-      router.push(`/ambulancia/solicitud/${id}`)
-      return
-    }
-
-    if (loc) {
-      const mapsUrl = `https://www.google.com/maps?q=${loc.lat},${loc.lng}`
-      toast.success(
-        (t) => (
-          <div>
-            <p className="font-semibold text-sm">📍 Ubicación lista</p>
-            <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
-              className="text-blue-500 text-xs underline block mt-0.5">
-              Compartir ubicación →
-            </a>
-          </div>
-        ),
-        { duration: 12000 }
-      )
-    }
-
-    if (numero) {
-      setTimeout(() => { window.location.href = `tel:${numero}` }, 600)
-    }
-
-    if (tipo === 'retenes') {
-      toast('Activando alerta por voz y mostrando mapa...', { icon: '🗺️', duration: 4000 })
-      setTimeout(() => router.push('/dashboard/mapa'), 1500)
-    }
+    if (loc) setUbicacion(loc)
   }
 
-  const SERVICIOS: Servicio[] = [
-    {
-      id: 'grua',
-      emoji: '🔧',
-      label: 'Grúa',
-      color: 'bg-green-600',
-      accion: () => activarServicio('grua', '01 8000 112 320'),
-    },
-    {
-      id: 'transito',
-      emoji: '🚦',
-      label: 'Tránsito',
-      color: 'bg-yellow-600',
-      accion: () => activarServicio('transito', '127'),
-    },
-    {
-      id: 'peatones',
-      emoji: '🚶',
-      label: 'Peatones',
-      color: 'bg-purple-600',
-      accion: () => activarServicio('peatones', '123'),
-    },
-    {
-      id: 'ambulancia',
-      emoji: '🚑',
-      label: 'Ambulancia',
-      color: 'bg-red-600',
-      accion: () => activarServicio('ambulancia'),
-    },
-    {
-      id: 'policia',
-      emoji: '👮',
-      label: 'Policía',
-      color: 'bg-blue-600',
-      accion: () => activarServicio('policia', '112'),
-    },
-    {
-      id: 'retenes',
-      emoji: '🗺️',
-      label: 'Retenes',
-      color: 'bg-orange-600',
-      accion: () => activarServicio('retenes'),
-    },
-  ]
+  const solicitarAmbulancia = () => {
+    // Redirigir al perfil de emergencia para la solicitud completa
+    window.location.href = '/perfil/demo'
+  }
 
-  // Posiciones en arco alrededor del botón SOS
-  const posiciones = [
-    { top: '-70px',  left: '60px'  },  // Grúa
-    { top: '-30px',  left: '75px'  },  // Tránsito
-    { top: '10px',   left: '75px'  },  // Peatones
-    { top: '50px',   left: '75px'  },  // Ambulancia
-    { top: '90px',   left: '75px'  },  // Policía
-    { top: '130px',  left: '60px'  },  // Retenes
-  ]
+  const reportarReten = async (sentido: 'MISMO' | 'CONTRARIO') => {
+    setGuardando(true)
+    try {
+      const loc = ubicacion || await obtenerUbicacion()
+      if (!loc) { toast.error('No se pudo obtener la ubicación'); setGuardando(false); return }
+
+      const { error } = await supabase.from('alertas_viales').insert({
+        tipo: 'CONTROL_POLICIAL',
+        titulo: sentido === 'MISMO' ? '⚠️ Retén en tu sentido' : '⚠️ Retén en sentido contrario',
+        descripcion: sentido === 'MISMO'
+          ? 'Retén policial en tu mismo sentido de circulación — ¡Precaución!'
+          : 'Retén policial en sentido contrario — Sin novedad para ti',
+        lat: loc.lat,
+        lng: loc.lng,
+        sentido,
+        reportado_por: userId || 'anonimo',
+        verificada: false,
+        activa: true,
+        votos_util: 0,
+        votos_no_util: 0,
+      })
+
+      if (error) throw error
+      setPaso('reten_ok')
+      setUbicacion(loc)
+    } catch {
+      toast.error('Error al reportar el retén')
+      setPaso('cerrado')
+    } finally {
+      setGuardando(false)
+    }
+  }
 
   return (
-    <div className="fixed left-0 top-1/2 -translate-y-1/2 z-50">
-      {/* Burbujas de servicios */}
-      {SERVICIOS.map((servicio, i) => (
-        <button
-          key={servicio.id}
-          onClick={servicio.accion}
-          className={`absolute flex flex-col items-center justify-center w-16 h-16 rounded-full ${servicio.color} text-white shadow-lg transition-all duration-300 ${
-            abierto
-              ? 'opacity-100 scale-100'
-              : 'opacity-0 scale-0 pointer-events-none'
-          }`}
-          style={{
-            ...posiciones[i],
-            transitionDelay: abierto ? `${i * 40}ms` : '0ms',
-          }}
-        >
-          <span className="text-xl">{servicio.emoji}</span>
-          <span className="text-[9px] font-bold leading-none mt-0.5">{servicio.label}</span>
-        </button>
-      ))}
-
-      {/* Overlay oscuro al abrir */}
-      {abierto && (
-        <div
-          className="fixed inset-0 bg-black/50 z-[-1]"
-          onClick={() => setAbierto(false)}
-        />
+    <>
+      {/* ── Overlay oscuro ── */}
+      {paso !== 'cerrado' && (
+        <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setPaso('cerrado')} />
       )}
 
-      {/* Botón SOS principal */}
-      <button
-        onClick={() => setAbierto(!abierto)}
-        disabled={obteniendo}
-        className={`w-16 h-16 rounded-full flex items-center justify-center font-black text-white text-lg shadow-2xl transition-all duration-300 ${
-          abierto
-            ? 'bg-gray-700 rotate-45 scale-110'
-            : 'bg-red-600 hover:bg-red-500 hover:scale-110 animate-pulse'
-        }`}
-        style={{ boxShadow: abierto ? '0 0 0 0 transparent' : '0 0 20px rgba(220,38,38,0.6)' }}
-      >
-        {abierto ? '✕' : obteniendo ? '⏳' : 'SOS'}
-      </button>
-    </div>
+      {/* ── Panel de selección ── */}
+      {paso === 'menu' && (
+        <div className="fixed left-0 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-3 pl-2">
+          {/* Ambulancia */}
+          <button
+            onClick={solicitarAmbulancia}
+            className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-3 rounded-r-2xl shadow-xl transition-all active:scale-95"
+            style={{ boxShadow: '0 0 15px rgba(220,38,38,0.5)' }}
+          >
+            <span className="text-2xl">🚑</span>
+            <span className="text-sm">Ambulancia</span>
+          </button>
+
+          {/* Retén */}
+          <button
+            onClick={() => setPaso('reten_sentido')}
+            className="flex items-center gap-2 bg-yellow-600 hover:bg-yellow-500 text-white font-bold px-4 py-3 rounded-r-2xl shadow-xl transition-all active:scale-95"
+          >
+            <span className="text-2xl">🚔</span>
+            <span className="text-sm">Retén</span>
+          </button>
+        </div>
+      )}
+
+      {/* ── Selector de sentido del retén ── */}
+      {paso === 'reten_sentido' && (
+        <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-80">
+          <div className="bg-dark-800 border border-yellow-500/30 rounded-2xl p-5 shadow-2xl">
+            <p className="text-white font-bold text-center text-base mb-1">🚔 Reportar Retén</p>
+            <p className="text-white/50 text-xs text-center mb-4">¿En qué sentido está el retén?</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                onClick={() => reportarReten('MISMO')}
+                disabled={guardando}
+                className="flex flex-col items-center gap-2 p-4 bg-red-600/20 border-2 border-red-500/50 hover:border-red-500 rounded-2xl transition-all active:scale-95 disabled:opacity-50"
+              >
+                <span className="text-3xl">⬆️</span>
+                <span className="text-white font-bold text-sm text-center">Mi mismo sentido</span>
+                <span className="text-red-300 text-xs text-center">¡Precaución!</span>
+              </button>
+              <button
+                onClick={() => reportarReten('CONTRARIO')}
+                disabled={guardando}
+                className="flex flex-col items-center gap-2 p-4 bg-yellow-500/20 border-2 border-yellow-500/50 hover:border-yellow-500 rounded-2xl transition-all active:scale-95 disabled:opacity-50"
+              >
+                <span className="text-3xl">↔️</span>
+                <span className="text-white font-bold text-sm text-center">Sentido contrario</span>
+                <span className="text-yellow-300 text-xs text-center">Sin novedad</span>
+              </button>
+            </div>
+            <button onClick={() => setPaso('menu')} className="w-full mt-3 py-2 text-white/40 text-xs">
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Confirmación retén ── */}
+      {paso === 'reten_ok' && (
+        <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-72">
+          <div className="bg-dark-800 border border-yellow-500/30 rounded-2xl p-5 shadow-2xl text-center">
+            <p className="text-3xl mb-2">✅</p>
+            <p className="text-white font-bold mb-1">¡Retén reportado!</p>
+            <p className="text-white/50 text-xs mb-1">Tu ubicación fue registrada.</p>
+            {ubicacion && (
+              <a
+                href={`https://www.google.com/maps?q=${ubicacion.lat},${ubicacion.lng}`}
+                target="_blank" rel="noopener noreferrer"
+                className="text-primary-400 text-xs underline block mb-3"
+              >
+                Ver en Google Maps →
+              </a>
+            )}
+            <p className="text-white/40 text-xs mb-3">
+              Los motociclistas cercanos recibirán la alerta automáticamente.
+            </p>
+            <button onClick={() => setPaso('cerrado')} className="btn-primary py-2 px-6 text-sm">
+              Cerrar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Botón SOS principal ── */}
+      <div className="fixed left-0 top-1/2 -translate-y-1/2 z-50">
+        <button
+          onClick={() => paso === 'cerrado' ? abrirMenu() : setPaso('cerrado')}
+          className={`w-14 h-14 rounded-r-full flex items-center justify-center font-black text-white text-sm shadow-2xl transition-all duration-300 ${
+            paso !== 'cerrado'
+              ? 'bg-gray-700'
+              : 'bg-red-600 hover:bg-red-500 animate-pulse'
+          }`}
+          style={{
+            boxShadow: paso === 'cerrado' ? '0 0 20px rgba(220,38,38,0.6)' : 'none',
+          }}
+        >
+          {paso !== 'cerrado' ? '✕' : 'SOS'}
+        </button>
+      </div>
+    </>
   )
 }

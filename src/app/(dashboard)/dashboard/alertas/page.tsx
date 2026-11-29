@@ -297,6 +297,15 @@ export default function AlertasPage() {
                         </div>
                         <h3 className="text-white font-semibold text-sm mt-1">{alerta.titulo}</h3>
                         <p className="text-white/50 text-xs mt-0.5 line-clamp-2">{alerta.descripcion}</p>
+                        {alerta.sentido && (
+                          <span className={`inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-lg ${
+                            alerta.sentido === 'MISMO'
+                              ? 'bg-red-500/20 text-red-300'
+                              : 'bg-yellow-500/20 text-yellow-300'
+                          }`}>
+                            {alerta.sentido === 'MISMO' ? '⬆️ Tu mismo sentido' : '↔️ Sentido contrario'}
+                          </span>
+                        )}
                         <div className="flex items-center gap-3 mt-1 flex-wrap">
                           {alerta.distancia !== null && (
                             <span className="text-primary-400 text-xs font-semibold">📍 {alerta.distancia.toFixed(1)} km</span>
