@@ -29,13 +29,13 @@ const TIPOS = [
 function buildOverpassQuery(
   tags: { k: string; v: string }[],
   lat: number, lng: number,
-  radio = 5000
+  radio = 3000
 ): string {
+  // Solo nodes para mayor velocidad, radio 3km
   const partes = tags.map(({ k, v }) =>
-    `node["${k}"="${v}"](around:${radio},${lat},${lng});\n` +
-    `way["${k}"="${v}"](around:${radio},${lat},${lng});\n`
+    `node["${k}"="${v}"](around:${radio},${lat},${lng});\n`
   ).join('')
-  return `[out:json][timeout:25];\n(\n${partes});\nout center;`
+  return `[out:json][timeout:20];\n(\n${partes});\nout;`
 }
 
 // ── Buscar via proxy Next.js (evita CORS) ────────────────────
