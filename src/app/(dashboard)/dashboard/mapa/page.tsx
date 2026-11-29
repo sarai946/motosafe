@@ -52,13 +52,14 @@ export default function MapaPage() {
     else toast.error('Ciudad no encontrada. Prueba: Bogotá, Medellín, Cali...')
   }
 
-  // Genera URL del iframe de Google Maps con la búsqueda y ubicación
+  // Genera URL del iframe con búsqueda en OpenStreetMap
   const getMapUrl = () => {
     const tipo = TIPOS.find(t => t.valor === filtroTipo) || TIPOS[0]
     if (!ubicacion) return ''
     const { lat, lng } = ubicacion
     const q = encodeURIComponent(tipo.busqueda)
-    return `https://www.google.com/maps/embed/v1/search?key=AIzaSyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY&q=${q}&center=${lat},${lng}&zoom=14&language=es`
+    // Usar Google Maps sin embed - abrir búsqueda directa
+    return `https://maps.google.com/maps?q=${q}&ll=${lat},${lng}&z=15&output=embed`
   }
 
   // Abre Google Maps en nueva pestaña para ver más resultados
