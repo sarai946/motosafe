@@ -1,9 +1,10 @@
 'use client'
-import React, { useEffect, useState } from 'react'
-import { AlertTriangle, Plus, MapPin, Clock, ThumbsUp, ThumbsDown, Layers, Map } from 'lucide-react'
+import React, { useEffect, useState, useRef } from 'react'
+import { AlertTriangle, Plus, MapPin, Clock, ThumbsUp, ThumbsDown, Layers, Map, Bell } from 'lucide-react'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { useAuth } from '@/context/AuthContext'
 import { obtenerAlertasActivas, crearAlertaVial, actualizarVotoAlerta, obtenerPerfil } from '@/lib/firestore'
+import { supabase } from '@/lib/supabase'
 import type { TipoAlerta } from '@/types'
 import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
@@ -57,6 +58,43 @@ export default function AlertasPage() {
     tipo: 'ACCIDENTE' as TipoAlerta,
     titulo: '', descripcion: '', ciudad: '', referencia: '',
   })
+
+  // ── Realtime: escuchar nuevas alertas en tiempo real ────────
+  useEffect(() => {
+    const channel = supabase
+      .channel('alertas-viales-realtime')
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'alertas_viales',
+      }, (payload) => {
+        const nueva = payload.new as any
+        setAlertas(prev => [nueva, ...prev])
+
+        // Notificación cuando llega un retén
+        if (nueva.tipo === 'CONTROL_POLICIAL') {
+          const sentidoTexto = nueva.sentido === 'MISMO'
+            ? '⬆️ En tu mismo sentido — ¡Precaución!'
+            : nueva.sentido === 'CONTRARIO'
+            ? '↔️ Sentido contrario'
+            : ''
+          toast(`🚔 Nuevo retén reportado${sentidoTexto ? ' — ' + sentidoTexto : ''}`, {
+            duration: 6000,
+            icon: '🚔',
+            style: {
+              background: '#1a1a2e',
+              color: '#fff',
+              border: '1px solid rgba(234,179,8,0.4)',
+            },
+          })
+        } else {
+          toast(`⚠️ Nueva alerta: ${nueva.titulo}`, { duration: 4000 })
+        }
+      })
+      .subscribe()
+
+    return () => { supabase.removeChannel(channel) }
+  }, [])
 
   useEffect(() => {
     obtenerAlertasActivas().then(a => { setAlertas(a); setCargando(false) })
