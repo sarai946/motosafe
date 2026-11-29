@@ -118,16 +118,16 @@ export default function SOSButton({ userId }: Props) {
 
   // Posiciones en arco alrededor del botón SOS
   const posiciones = [
-    { top: '-110px', left: '-50px' },   // Grúa
-    { top: '-120px', left: '10px' },    // Tránsito
-    { top: '-110px', left: '70px' },    // Peatones
-    { top: '-40px',  left: '90px' },    // Ambulancia
-    { top: '30px',   left: '70px' },    // Policía
-    { top: '30px',   left: '-50px' },   // Retenes
+    { top: '-70px',  left: '60px'  },  // Grúa
+    { top: '-30px',  left: '75px'  },  // Tránsito
+    { top: '10px',   left: '75px'  },  // Peatones
+    { top: '50px',   left: '75px'  },  // Ambulancia
+    { top: '90px',   left: '75px'  },  // Policía
+    { top: '130px',  left: '60px'  },  // Retenes
   ]
 
   return (
-    <div className="fixed bottom-6 right-6 z-50">
+    <div className="fixed left-0 top-1/2 -translate-y-1/2 z-50">
       {/* Burbujas de servicios */}
       {SERVICIOS.map((servicio, i) => (
         <button

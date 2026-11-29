@@ -73,20 +73,23 @@ export default function RootLayout({
                 fontSize: '14px',
               },
               success: {
-                iconTheme: {
-                  primary: '#16a34a',
-                  secondary: '#ffffff',
-                },
+                iconTheme: { primary: '#16a34a', secondary: '#ffffff' },
               },
               error: {
-                iconTheme: {
-                  primary: '#dc2626',
-                  secondary: '#ffffff',
-                },
+                iconTheme: { primary: '#dc2626', secondary: '#ffffff' },
               },
             }}
           />
         </AuthProvider>
+        <script dangerouslySetInnerHTML={{
+          __html: `
+            if ('serviceWorker' in navigator) {
+              window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/sw.js');
+              });
+            }
+          `
+        }} />
       </body>
     </html>
   )

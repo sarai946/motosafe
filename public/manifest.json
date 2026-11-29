@@ -1,0 +1,34 @@
+{
+  "name": "MotoSafe",
+  "short_name": "MotoSafe",
+  "description": "Tu identidad. Tu seguridad. Tu camino.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#0d0d1a",
+  "theme_color": "#0d0d1a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["utilities", "lifestyle"],
+  "shortcuts": [
+    {
+      "name": "Emergencia",
+      "short_name": "SOS",
+      "description": "Ir al perfil de emergencia",
+      "url": "/perfil/demo",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
