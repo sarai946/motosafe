@@ -382,7 +382,7 @@ export default function PerfilPublicoView({ perfil, userId }: Props) {
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 bg-primary-500 rounded-2xl overflow-hidden shrink-0 flex items-center justify-center">
               {perfil.fotoPerfil
-                ? <img src={perfil.fotoPerfil} alt="Foto" className="w-full h-full object-cover" />
+                ? <img src={perfil.fotoPerfil} alt={`${perfil.nombres}`} className="w-full h-full object-cover" />
                 : <User className="w-8 h-8 text-white" />}
             </div>
             <div>
