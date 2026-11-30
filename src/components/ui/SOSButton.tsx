@@ -61,6 +61,22 @@ export default function SOSButton({ userId }: Props) {
       if (error) throw error
       setPaso('reten_ok')
       setUbicacion(loc)
+
+      // Enviar notificación push a todos los usuarios
+      const sentidoTexto = sentido === 'MISMO'
+        ? '⬆️ En tu mismo sentido — ¡Precaución!'
+        : '↔️ En sentido contrario'
+      fetch('/api/push/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: '🚔 Retén policial reportado',
+          body: sentidoTexto,
+          url: '/dashboard/alertas',
+          tag: 'reten',
+          urgent: sentido === 'MISMO',
+        }),
+      }).catch(() => {}) // silencioso si falla
     } catch {
       toast.error('Error al reportar el retén')
       setPaso('cerrado')
