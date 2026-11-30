@@ -344,6 +344,16 @@ export default function AlertasPage() {
                             {alerta.sentido === 'MISMO' ? '⬆️ Tu mismo sentido' : '↔️ Sentido contrario'}
                           </span>
                         )}
+                        {/* Botón Ver en mapa para retenes con coordenadas */}
+                        {alerta.tipo === 'CONTROL_POLICIAL' && alerta.lat && alerta.lng && (
+                          <a
+                            href={`https://www.google.com/maps?q=${alerta.lat},${alerta.lng}&z=17`}
+                            target="_blank" rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 mt-2 text-xs bg-primary-500/20 text-primary-300 border border-primary-500/30 px-2 py-1 rounded-lg hover:bg-primary-500/30 transition-colors"
+                          >
+                            🗺️ Ver ubicación del retén →
+                          </a>
+                        )}
                         <div className="flex items-center gap-3 mt-1 flex-wrap">
                           {alerta.distancia !== null && (
                             <span className="text-primary-400 text-xs font-semibold">📍 {alerta.distancia.toFixed(1)} km</span>
