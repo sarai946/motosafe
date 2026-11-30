@@ -8,6 +8,7 @@ import { obtenerPerfil, obtenerMotocicleta, obtenerContactosEmergencia } from '@
 import type { MotocyclistProfile, Motocicleta, ContactoEmergencia } from '@/types'
 import SOSButton from '@/components/ui/SOSButton'
 import PerfilSetupModal from '@/components/ui/PerfilSetupModal'
+import NotificacionesPermiso from '@/components/ui/NotificacionesPermiso'
 
 export default function DashboardPage() {
   const { user } = useAuth()
@@ -66,6 +67,7 @@ export default function DashboardPage() {
     <DashboardLayout>
       {mostrarSetup && <PerfilSetupModal onComplete={() => setMostrarSetup(false)} />}
       <SOSButton userId={user?.uid} />
+      <NotificacionesPermiso />
       <div className="p-4 md:p-6 space-y-6 max-w-4xl">
         {/* Tarjeta de bienvenida */}
         <div className="bg-hero-gradient rounded-2xl p-6 relative overflow-hidden">
