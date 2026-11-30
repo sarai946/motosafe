@@ -41,6 +41,13 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', event => {
   event.notification.close()
   const url = event.notification.data?.url || '/dashboard/alertas'
+  
+  // Si es URL de Google Maps, abrirla directamente
+  if (url.includes('google.com/maps')) {
+    event.waitUntil(clients.openWindow(url))
+    return
+  }
+
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
       for (const client of clientList) {

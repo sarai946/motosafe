@@ -61,6 +61,21 @@ export default function SOSButton({ userId }: Props) {
       if (error) throw error
       setPaso('reten_ok')
       setUbicacion(loc)
+
+      // Enviar notificación push — abre Google Maps con el pin del retén
+      const sentidoTexto = sentido === 'MISMO' ? '⬆️ Tu mismo sentido — ¡Precaución!' : '↔️ Sentido contrario'
+      const mapsUrl = `https://www.google.com/maps?q=${loc.lat},${loc.lng}&z=17`
+      fetch('/api/push/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: '🚔 Retén policial cerca',
+          body: sentidoTexto,
+          url: mapsUrl,
+          tag: 'reten',
+          urgent: sentido === 'MISMO',
+        }),
+      }).catch(() => {})
     } catch {
       toast.error('Error al reportar el retén')
       setPaso('cerrado')
