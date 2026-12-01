@@ -347,7 +347,7 @@ export default function AlertasPage() {
                         {/* Botón Ver en mapa para retenes con coordenadas */}
                         {alerta.tipo === 'CONTROL_POLICIAL' && alerta.lat && alerta.lng && (
                           <a
-                            href={`https://www.google.com/maps?q=Retén+Policial+MotoSafe&ll=${alerta.lat},${alerta.lng}&z=17`}
+                            href={`https://www.google.com/maps/search/?api=1&query=${alerta.lat},${alerta.lng}&query_place_id=Retén+Policial`}
                             target="_blank" rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 mt-2 text-xs bg-primary-500/20 text-primary-300 border border-primary-500/30 px-2 py-1 rounded-lg hover:bg-primary-500/30 transition-colors"
                           >

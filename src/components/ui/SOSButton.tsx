@@ -64,7 +64,7 @@ export default function SOSButton({ userId }: Props) {
 
       // Enviar notificación push — abre Google Maps con el pin del retén
       const sentidoTexto = sentido === 'MISMO' ? '⬆️ Tu mismo sentido — ¡Precaución!' : '↔️ Sentido contrario'
-      const mapsUrl = `https://www.google.com/maps?q=Retén+Policial+MotoSafe&ll=${loc.lat},${loc.lng}&z=17`
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`
       fetch('/api/push/notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
