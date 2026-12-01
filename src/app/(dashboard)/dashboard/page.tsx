@@ -9,6 +9,7 @@ import type { MotocyclistProfile, Motocicleta, ContactoEmergencia } from '@/type
 import SOSButton from '@/components/ui/SOSButton'
 import PerfilSetupModal from '@/components/ui/PerfilSetupModal'
 import NotificacionesPermiso from '@/components/ui/NotificacionesPermiso'
+import PlanesModal from '@/components/ui/PlanesModal'
 
 export default function DashboardPage() {
   const { user } = useAuth()
@@ -17,6 +18,7 @@ export default function DashboardPage() {
   const [contactos, setContactos] = useState<ContactoEmergencia[]>([])
   const [cargando, setCargando] = useState(true)
   const [mostrarSetup, setMostrarSetup] = useState(false)
+  const [mostrarPlanes, setMostrarPlanes] = useState(false)
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -66,6 +68,12 @@ export default function DashboardPage() {
   return (
     <DashboardLayout>
       {mostrarSetup && <PerfilSetupModal onComplete={() => setMostrarSetup(false)} />}
+      {mostrarPlanes && (
+        <PlanesModal
+          onClose={() => setMostrarPlanes(false)}
+          nombreUsuario={perfil?.nombres || user?.displayName || undefined}
+        />
+      )}
       <SOSButton userId={user?.uid} />
       <NotificacionesPermiso />
       <div className="p-4 md:p-6 space-y-6 max-w-4xl">

@@ -112,6 +112,24 @@ export default function SOSButton({ userId }: Props) {
             <span className="text-2xl">🚔</span>
             <span className="text-sm">Retén</span>
           </button>
+
+          {/* Retenes activos */}
+          <button
+            onClick={() => { window.location.href = '/dashboard/alertas?tipo=CONTROL_POLICIAL'; setPaso('cerrado') }}
+            className="flex items-center gap-2 bg-blue-700 hover:bg-blue-600 text-white font-bold px-4 py-3 rounded-r-2xl shadow-xl transition-all active:scale-95"
+          >
+            <span className="text-2xl">🗺️</span>
+            <span className="text-sm">Retenes</span>
+          </button>
+
+          {/* Apoyo Motero */}
+          <button
+            onClick={() => { window.location.href = '/dashboard/comunidad'; setPaso('cerrado') }}
+            className="flex items-center gap-2 bg-green-700 hover:bg-green-600 text-white font-bold px-4 py-3 rounded-r-2xl shadow-xl transition-all active:scale-95"
+          >
+            <span className="text-2xl">🏍️</span>
+            <span className="text-sm">Apoyo Motero</span>
+          </button>
         </div>
       )}
 
