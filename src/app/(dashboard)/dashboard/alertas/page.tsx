@@ -346,13 +346,13 @@ export default function AlertasPage() {
                         )}
                         {/* Botón Ver en mapa para retenes con coordenadas */}
                         {alerta.tipo === 'CONTROL_POLICIAL' && alerta.lat && alerta.lng && (
-                          <a
-                            href={`https://maps.google.com/maps?q=🚔+RETÉN!&ll=${alerta.lat},${alerta.lng}&z=17`}
-                            target="_blank" rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 mt-2 text-xs bg-primary-500/20 text-primary-300 border border-primary-500/30 px-2 py-1 rounded-lg hover:bg-primary-500/30 transition-colors"
-                          >
-                            🗺️ Ver ubicación del retén →
-                          </a>
+                          <div className="mt-2 rounded-xl overflow-hidden border border-yellow-500/30" style={{ height: 150 }}>
+                            <iframe
+                              src={`https://maps.google.com/maps?q=${alerta.lat},${alerta.lng}&z=16&output=embed`}
+                              width="100%" height="150" style={{ border: 0 }}
+                              loading="lazy" title="Ubicación retén"
+                            />
+                          </div>
                         )}
                         <div className="flex items-center gap-3 mt-1 flex-wrap">
                           {alerta.distancia !== null && (
