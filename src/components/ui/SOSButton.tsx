@@ -64,7 +64,7 @@ export default function SOSButton({ userId }: Props) {
 
       // Enviar notificación push — abre Google Maps con el pin del retén
       const sentidoTexto = sentido === 'MISMO' ? '⬆️ Tu mismo sentido — ¡Precaución!' : '↔️ Sentido contrario'
-      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`
+      const mapsUrl = `https://maps.google.com/maps?q=🚔+RETÉN!&ll=${loc.lat},${loc.lng}&z=17`
       fetch('/api/push/notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
