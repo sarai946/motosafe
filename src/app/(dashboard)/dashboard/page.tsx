@@ -92,8 +92,16 @@ export default function DashboardPage() {
                 </p>
               )}
             </div>
-            <div className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${perfil?.qrActivo ? 'bg-accent-500/20 text-accent-300 border border-accent-500/30' : 'bg-red-500/20 text-red-300 border border-red-500/30'}`}>
-              {perfil?.qrActivo ? '✓ QR Activo' : '✗ QR Inactivo'}
+            <div className="flex flex-col items-end gap-2">
+              <div className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${perfil?.qrActivo ? 'bg-accent-500/20 text-accent-300 border border-accent-500/30' : 'bg-red-500/20 text-red-300 border border-red-500/30'}`}>
+                {perfil?.qrActivo ? '✓ QR Activo' : '✗ QR Inactivo'}
+              </div>
+              <button
+                onClick={() => setMostrarPlanes(true)}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#00C562]/20 text-[#00e070] border border-[#00C562]/40 hover:bg-[#00C562]/30 transition-colors"
+              >
+                💚 Ver planes
+              </button>
             </div>
           </div>
         </div>
