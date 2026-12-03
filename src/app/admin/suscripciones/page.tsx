@@ -61,7 +61,7 @@ export default function AdminSuscripcionesPage() {
 
     const { data, error } = await query
     if (error) toast.error('Error cargando suscripciones')
-    setSuscripciones((data as SuscripcionAdmin[]) || [])
+    setSuscripciones((data as unknown as SuscripcionAdmin[]) || [])
     setCargando(false)
   }, [filtro])
 
