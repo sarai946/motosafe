@@ -106,7 +106,7 @@ export default function PlanesModal({ onClose, authId, nombreUsuario, onSuscripc
     document.addEventListener('visibilitychange', onVisible, { once: true })
   }
 
-  // ── Paso 2: confirmar pago y registrar en Supabase ───────────────
+  // ── Paso 2: registrar pago como PENDIENTE en Supabase ───────────
   const confirmarPago = async () => {
     if (!plan || !authId) {
       toast.error('No se pudo identificar tu usuario. Recarga la página.')
@@ -115,7 +115,7 @@ export default function PlanesModal({ onClose, authId, nombreUsuario, onSuscripc
     setGuardando(true)
 
     try {
-      // 1. Obtener el UUID interno del usuario (id en tabla usuarios)
+      // 1. Obtener el UUID interno del usuario
       const { data: usuario, error: errUsuario } = await supabase
         .from('usuarios')
         .select('id')
@@ -124,29 +124,30 @@ export default function PlanesModal({ onClose, authId, nombreUsuario, onSuscripc
 
       if (errUsuario || !usuario) throw new Error('Usuario no encontrado')
 
-      // 2. Calcular fechas
+      // 2. Calcular fechas (se calculan ahora, se activarán cuando el admin apruebe)
       const ahora = new Date()
       const fin = new Date(ahora)
       fin.setDate(fin.getDate() + plan.dias)
       setFechaFin(fin)
 
-      // 3. Insertar suscripción
+      // 3. Insertar suscripción en estado PENDIENTE — el admin la aprueba
       const { error: errInsert } = await supabase.from('suscripciones').insert({
         user_id: usuario.id,
         plan: plan.plan,
         precio: plan.precio,
         fecha_inicio: ahora.toISOString(),
         fecha_fin: fin.toISOString(),
-        estado: 'ACTIVO',
+        estado: 'PENDIENTE',
+        notas: `Pago Nequi reportado por usuario — pendiente verificación`,
       })
 
       if (errInsert) throw errInsert
 
-      toast.success(`✅ Plan ${plan.label} activado hasta el ${formatFecha(fin)}`)
-      onSuscripcionActiva?.()   // refresca el badge del dashboard
+      toast.success('✅ Pago registrado. En breve un administrador lo verificará y activará tu plan.')
+      onSuscripcionActiva?.()
     } catch (err) {
       console.error(err)
-      toast.error('Hubo un error al registrar tu pago. Contáctanos con el comprobante.')
+      toast.error('Hubo un error al registrar tu pago. Intenta de nuevo.')
     } finally {
       setGuardando(false)
     }
@@ -300,22 +301,27 @@ export default function PlanesModal({ onClose, authId, nombreUsuario, onSuscripc
                 {guardando ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Activando tu plan…
+                    Registrando tu pago…
                   </>
                 ) : (
-                  <>✅ Sí, ya pagué — Activar plan</>
+                  <>✅ Sí, ya pagué — Notificar pago</>
                 )}
               </button>
 
-              {/* Si el plan ya fue activado con éxito, mostrar confirmación */}
+              {/* Confirmación: pago registrado como PENDIENTE */}
               {fechaFin && (
-                <div className="p-3 bg-accent-500/10 border border-accent-500/30 rounded-xl text-center">
-                  <p className="text-accent-300 font-semibold text-sm">🎉 ¡Plan activado!</p>
-                  <p className="text-white/50 text-xs mt-1">
-                    Tu acceso vence el <span className="text-white">{formatFecha(fechaFin)}</span>
+                <div className="p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-xl text-center space-y-2">
+                  <p className="text-2xl">⏳</p>
+                  <p className="text-yellow-300 font-semibold text-sm">¡Pago registrado!</p>
+                  <p className="text-white/50 text-xs">
+                    Un administrador verificará tu pago en Nequi y activará tu plan{' '}
+                    <span className="text-white font-semibold">{plan?.label}</span> pronto.
                   </p>
-                  <button onClick={onClose} className="mt-3 btn-primary py-2 px-6 text-sm w-full">
-                    Ir al dashboard
+                  <p className="text-white/30 text-xs">
+                    Recibirás acceso una vez sea aprobado.
+                  </p>
+                  <button onClick={onClose} className="mt-2 btn-primary py-2 px-6 text-sm w-full">
+                    Entendido
                   </button>
                 </div>
               )}

@@ -21,6 +21,7 @@ import type {
 } from '@/types'
 import toast from 'react-hot-toast'
 import { cn } from '@/lib/utils'
+import PagoRequerido from '@/components/ui/PagoRequerido'
 
 // ── Schemas ──────────────────────────────────────────────────
 const schemaDatos = z.object({
@@ -207,6 +208,7 @@ export default function PerfilPage() {
 
   return (
     <DashboardLayout>
+      <PagoRequerido>
       <div className="p-4 md:p-6 max-w-2xl space-y-5">
         {/* Header */}
         <div className="flex items-center gap-3">
@@ -531,6 +533,7 @@ export default function PerfilPage() {
           </div>
         )}
       </div>
+      </PagoRequerido>
     </DashboardLayout>
   )
 }

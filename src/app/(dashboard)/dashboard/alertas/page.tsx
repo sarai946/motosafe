@@ -3,6 +3,7 @@ import React, { useEffect, useState, useRef } from 'react'
 import { AlertTriangle, Plus, MapPin, Clock, ThumbsUp, ThumbsDown, Layers, Map, Bell } from 'lucide-react'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { useAuth } from '@/context/AuthContext'
+import PagoRequerido from '@/components/ui/PagoRequerido'
 import { obtenerAlertasActivas, crearAlertaVial, actualizarVotoAlerta, obtenerPerfil } from '@/lib/firestore'
 import { supabase } from '@/lib/supabase'
 import type { TipoAlerta } from '@/types'
@@ -187,6 +188,7 @@ export default function AlertasPage() {
 
   return (
     <DashboardLayout>
+      <PagoRequerido>
       <div className="p-4 md:p-6 max-w-2xl space-y-5">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
@@ -388,6 +390,7 @@ export default function AlertasPage() {
           )
         )}
       </div>
+      </PagoRequerido>
     </DashboardLayout>
   )
 }

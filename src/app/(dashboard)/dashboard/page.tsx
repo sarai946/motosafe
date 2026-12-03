@@ -45,15 +45,16 @@ export default function DashboardPage() {
   const [mostrarPlanes, setMostrarPlanes] = useState(false)
   const [suscripcion, setSuscripcion] = useState<Suscripcion | null>(null)
 
-  // Cargar suscripción activa (reutilizable para refrescar desde PlanesModal)
+  // Cargar suscripción activa O pendiente
   const cargarSuscripcion = useCallback(async () => {
     if (!user) return
+    // Busca primero activa, si no hay busca pendiente
     const { data } = await supabase
       .from('suscripciones')
       .select('plan, fecha_fin, estado')
-      .eq('estado', 'ACTIVO')
+      .in('estado', ['ACTIVO', 'PENDIENTE'])
       .gt('fecha_fin', new Date().toISOString())
-      .order('fecha_fin', { ascending: false })
+      .order('created_at', { ascending: false })
       .limit(1)
       .single()
     setSuscripcion(data as Suscripcion | null)
@@ -139,20 +140,30 @@ export default function DashboardPage() {
                 {perfil?.qrActivo ? '✓ QR Activo' : '✗ QR Inactivo'}
               </div>
               {suscripcion ? (
-                /* Plan activo: muestra nombre del plan y días restantes */
-                <button
-                  onClick={() => setMostrarPlanes(true)}
-                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#00C562]/20 text-[#00e070] border border-[#00C562]/40 hover:bg-[#00C562]/30 transition-colors text-right"
-                >
-                  💚 {labelPlan(suscripcion.plan)}
-                  <span className="block text-[10px] text-[#00e070]/60 font-normal">
-                    {diasRestantes(suscripcion.fecha_fin) === 0
-                      ? 'Vence hoy'
-                      : `${diasRestantes(suscripcion.fecha_fin)}d restantes`}
-                  </span>
-                </button>
+                suscripcion.estado === 'ACTIVO' ? (
+                  /* Plan activo */
+                  <button
+                    onClick={() => setMostrarPlanes(true)}
+                    className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#00C562]/20 text-[#00e070] border border-[#00C562]/40 hover:bg-[#00C562]/30 transition-colors text-right"
+                  >
+                    💚 {labelPlan(suscripcion.plan)}
+                    <span className="block text-[10px] text-[#00e070]/60 font-normal">
+                      {diasRestantes(suscripcion.fecha_fin) === 0
+                        ? 'Vence hoy'
+                        : `${diasRestantes(suscripcion.fecha_fin)}d restantes`}
+                    </span>
+                  </button>
+                ) : (
+                  /* Pago pendiente de aprobación */
+                  <div className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 text-right">
+                    ⏳ {labelPlan(suscripcion.plan)}
+                    <span className="block text-[10px] text-yellow-300/60 font-normal">
+                      Verificando pago…
+                    </span>
+                  </div>
+                )
               ) : (
-                /* Sin plan activo: invitar a comprar */
+                /* Sin plan activo */
                 <button
                   onClick={() => setMostrarPlanes(true)}
                   className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/5 text-white/50 border border-white/10 hover:bg-[#00C562]/20 hover:text-[#00e070] hover:border-[#00C562]/40 transition-colors"

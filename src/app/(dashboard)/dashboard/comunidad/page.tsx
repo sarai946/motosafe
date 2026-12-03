@@ -13,6 +13,7 @@ import { obtenerClubes, crearClub, unirseAClub, salirDeClub, obtenerEventos, cre
 import type { ClubMotero, EventoMotero } from '@/types'
 import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
+import PagoRequerido from '@/components/ui/PagoRequerido'
 
 // ── Schemas ──────────────────────────────────────────────────
 const schemaClub = z.object({
@@ -188,6 +189,7 @@ export default function ComunidadPage() {
 
   return (
     <DashboardLayout>
+      <PagoRequerido>
       <div className="p-4 md:p-6 max-w-2xl space-y-5">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -428,6 +430,7 @@ export default function ComunidadPage() {
           </div>
         )}
       </div>
+      </PagoRequerido>
     </DashboardLayout>
   )
 }

@@ -4,6 +4,7 @@ import { AlertTriangle, Locate } from 'lucide-react'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
+import PagoRequerido from '@/components/ui/PagoRequerido'
 
 // ── Categorías con búsqueda en Google Maps ───────────────────
 const TIPOS = [
@@ -73,6 +74,7 @@ export default function MapaPage() {
 
   return (
     <DashboardLayout>
+      <PagoRequerido>
       <div className="flex flex-col h-full overflow-hidden p-4 md:p-6 gap-3">
 
         {/* Header */}
@@ -148,6 +150,7 @@ export default function MapaPage() {
           )}
         </div>
       </div>
+      </PagoRequerido>
     </DashboardLayout>
   )
 }

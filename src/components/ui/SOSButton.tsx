@@ -2,6 +2,9 @@
 import React, { useState } from 'react'
 import toast from 'react-hot-toast'
 import { supabase } from '@/lib/supabase'
+import { useSuscripcion } from '@/hooks/useSuscripcion'
+import PlanesModal from '@/components/ui/PlanesModal'
+import { useAuth } from '@/context/AuthContext'
 
 type Paso = 'cerrado' | 'menu' | 'reten_sentido' | 'reten_ok' | 'ambulancia_ok'
 
@@ -10,9 +13,12 @@ interface Props {
 }
 
 export default function SOSButton({ userId }: Props) {
+  const { user } = useAuth()
+  const { tieneAcceso, recargar } = useSuscripcion()
   const [paso, setPaso] = useState<Paso>('cerrado')
   const [ubicacion, setUbicacion] = useState<{ lat: number; lng: number } | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const [mostrarPlanes, setMostrarPlanes] = useState(false)
 
   const obtenerUbicacion = (): Promise<{ lat: number; lng: number } | null> =>
     new Promise(resolve => {
@@ -86,6 +92,15 @@ export default function SOSButton({ userId }: Props) {
 
   return (
     <>
+      {/* ── Modal de planes (desde SOS si no tiene acceso) ── */}
+      {mostrarPlanes && (
+        <PlanesModal
+          onClose={() => setMostrarPlanes(false)}
+          authId={user?.uid}
+          onSuscripcionActiva={() => { recargar(); setMostrarPlanes(false) }}
+        />
+      )}
+
       {/* ── Overlay oscuro ── */}
       {paso !== 'cerrado' && (
         <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setPaso('cerrado')} />
@@ -94,7 +109,7 @@ export default function SOSButton({ userId }: Props) {
       {/* ── Panel de selección ── */}
       {paso === 'menu' && (
         <div className="fixed left-0 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-3 pl-2">
-          {/* Ambulancia */}
+          {/* Ambulancia — siempre disponible */}
           <button
             onClick={solicitarAmbulancia}
             className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-3 rounded-r-2xl shadow-xl transition-all active:scale-95"
@@ -104,32 +119,62 @@ export default function SOSButton({ userId }: Props) {
             <span className="text-sm">Ambulancia</span>
           </button>
 
-          {/* Retén */}
-          <button
-            onClick={() => setPaso('reten_sentido')}
-            className="flex items-center gap-2 bg-yellow-600 hover:bg-yellow-500 text-white font-bold px-4 py-3 rounded-r-2xl shadow-xl transition-all active:scale-95"
-          >
-            <span className="text-2xl">🚔</span>
-            <span className="text-sm">Retén</span>
-          </button>
+          {/* Retén — requiere plan */}
+          {tieneAcceso ? (
+            <button
+              onClick={() => setPaso('reten_sentido')}
+              className="flex items-center gap-2 bg-yellow-600 hover:bg-yellow-500 text-white font-bold px-4 py-3 rounded-r-2xl shadow-xl transition-all active:scale-95"
+            >
+              <span className="text-2xl">🚔</span>
+              <span className="text-sm">Retén</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => { setPaso('cerrado'); setMostrarPlanes(true) }}
+              className="flex items-center gap-2 bg-gray-700 hover:bg-gray-600 text-white/50 font-bold px-4 py-3 rounded-r-2xl shadow-xl transition-all"
+            >
+              <span className="text-2xl grayscale">🚔</span>
+              <span className="text-sm">🔒 Retén</span>
+            </button>
+          )}
 
-          {/* Retenes activos */}
-          <button
-            onClick={() => { window.location.href = '/dashboard/alertas?tipo=CONTROL_POLICIAL'; setPaso('cerrado') }}
-            className="flex items-center gap-2 bg-blue-700 hover:bg-blue-600 text-white font-bold px-4 py-3 rounded-r-2xl shadow-xl transition-all active:scale-95"
-          >
-            <span className="text-2xl">🗺️</span>
-            <span className="text-sm">Retenes</span>
-          </button>
+          {/* Retenes activos — requiere plan */}
+          {tieneAcceso ? (
+            <button
+              onClick={() => { window.location.href = '/dashboard/alertas?tipo=CONTROL_POLICIAL'; setPaso('cerrado') }}
+              className="flex items-center gap-2 bg-blue-700 hover:bg-blue-600 text-white font-bold px-4 py-3 rounded-r-2xl shadow-xl transition-all active:scale-95"
+            >
+              <span className="text-2xl">🗺️</span>
+              <span className="text-sm">Retenes</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => { setPaso('cerrado'); setMostrarPlanes(true) }}
+              className="flex items-center gap-2 bg-gray-700 hover:bg-gray-600 text-white/50 font-bold px-4 py-3 rounded-r-2xl shadow-xl transition-all"
+            >
+              <span className="text-2xl grayscale">🗺️</span>
+              <span className="text-sm">🔒 Retenes</span>
+            </button>
+          )}
 
-          {/* Apoyo Motero */}
-          <button
-            onClick={() => { window.location.href = '/dashboard/comunidad'; setPaso('cerrado') }}
-            className="flex items-center gap-2 bg-green-700 hover:bg-green-600 text-white font-bold px-4 py-3 rounded-r-2xl shadow-xl transition-all active:scale-95"
-          >
-            <span className="text-2xl">🏍️</span>
-            <span className="text-sm">Apoyo Motero</span>
-          </button>
+          {/* Apoyo Motero — requiere plan */}
+          {tieneAcceso ? (
+            <button
+              onClick={() => { window.location.href = '/dashboard/comunidad'; setPaso('cerrado') }}
+              className="flex items-center gap-2 bg-green-700 hover:bg-green-600 text-white font-bold px-4 py-3 rounded-r-2xl shadow-xl transition-all active:scale-95"
+            >
+              <span className="text-2xl">🏍️</span>
+              <span className="text-sm">Apoyo Motero</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => { setPaso('cerrado'); setMostrarPlanes(true) }}
+              className="flex items-center gap-2 bg-gray-700 hover:bg-gray-600 text-white/50 font-bold px-4 py-3 rounded-r-2xl shadow-xl transition-all"
+            >
+              <span className="text-2xl grayscale">🏍️</span>
+              <span className="text-sm">🔒 Apoyo Motero</span>
+            </button>
+          )}
         </div>
       )}
 

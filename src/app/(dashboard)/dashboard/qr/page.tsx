@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react'
 import { Download, Share2, Shield, RefreshCw, AlertTriangle, Copy, CheckCircle } from 'lucide-react'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { useAuth } from '@/context/AuthContext'
+import PagoRequerido from '@/components/ui/PagoRequerido'
 import { obtenerPerfil, obtenerMotocicleta } from '@/lib/firestore'
 import { generarQRBase64, descargarQRPNG, descargarQRPDF, desactivarQR, reactivarQR, generarUrlPerfil } from '@/lib/qr'
 import type { MotocyclistProfile, Motocicleta } from '@/types'
@@ -78,6 +79,7 @@ export default function QRPage() {
 
   return (
     <DashboardLayout>
+      <PagoRequerido>
       <div className="p-4 md:p-6 max-w-2xl space-y-6">
         <div>
           <h1 className="text-white font-display font-bold text-2xl">Mi código QR</h1>
@@ -183,6 +185,7 @@ export default function QRPage() {
           </div>
         )}
       </div>
+      </PagoRequerido>
     </DashboardLayout>
   )
 }

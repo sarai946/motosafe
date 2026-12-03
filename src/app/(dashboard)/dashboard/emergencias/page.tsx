@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react'
 import { Phone, MessageSquare, Navigation, Zap, AlertTriangle, CheckCircle } from 'lucide-react'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { useAuth } from '@/context/AuthContext'
+import PagoRequerido from '@/components/ui/PagoRequerido'
 import { obtenerPerfil, obtenerMotocicleta, obtenerContactosEmergencia, crearReporteEmergencia } from '@/lib/firestore'
 import { obtenerServiciosEmergencia, generarMensajeSOS } from '@/lib/emergencias'
 import { generarUrlWhatsApp, generarUrlMaps } from '@/lib/utils'
@@ -133,6 +134,7 @@ export default function EmergenciasPage() {
 
   return (
     <DashboardLayout>
+      <PagoRequerido>
       <div className="p-4 md:p-6 max-w-2xl space-y-6">
         <div>
           <h1 className="text-white font-display font-bold text-2xl">Centro de emergencias</h1>
@@ -290,6 +292,7 @@ export default function EmergenciasPage() {
           ⚠️ Los números de emergencia corresponden a servicios oficiales de Colombia. Las llamadas se realizan desde tu dispositivo y requieren confirmación. MotoSafe no garantiza disponibilidad de servicios externos.
         </p>
       </div>
+      </PagoRequerido>
     </DashboardLayout>
   )
 }

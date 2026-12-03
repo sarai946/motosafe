@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Bike, Save, Edit2, Calendar, AlertTriangle, CheckCircle } from 'lucide-react'
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import { useAuth } from '@/context/AuthContext'
+import PagoRequerido from '@/components/ui/PagoRequerido'
 import { obtenerMotocicleta, guardarMotocicleta, guardarVencimientosDocumentos } from '@/lib/firestore'
 import toast from 'react-hot-toast'
 import { cn } from '@/lib/utils'
@@ -125,6 +126,7 @@ export default function MotoPage() {
 
   return (
     <DashboardLayout>
+      <PagoRequerido>
       <div className="p-4 md:p-6 max-w-2xl space-y-5">
         <div className="flex items-center justify-between">
           <div>
@@ -295,6 +297,7 @@ export default function MotoPage() {
           </div>
         )}
       </div>
+      </PagoRequerido>
     </DashboardLayout>
   )
 }

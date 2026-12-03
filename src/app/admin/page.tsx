@@ -34,6 +34,7 @@ export default function AdminPage() {
     { href: '/admin/reportes', icono: FileText, titulo: 'Reportes de emergencia', desc: 'Consultar reportes activos e historial' },
     { href: '/admin/establecimientos', icono: Map, titulo: 'Establecimientos', desc: 'Administrar el mapa motero' },
     { href: '/admin/alertas', icono: AlertTriangle, titulo: 'Alertas viales', desc: 'Moderar y verificar alertas' },
+    { href: '/admin/suscripciones', icono: Shield, titulo: 'Suscripciones y pagos', desc: 'Aprobar pagos Nequi y gestionar planes' },
     { href: '/admin/configuracion', icono: Settings, titulo: 'Configuración', desc: 'Números de emergencia por región' },
   ]
 
