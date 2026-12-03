@@ -23,7 +23,8 @@ export default function PerfilSetupModal({ onComplete }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (paso === 2 && !ubicacionOk) activarUbicacion()
+    // iOS Safari requiere gesto directo del usuario para geolocation.
+    // No llamamos activarUbicacion() automáticamente — el usuario toca el botón.
   }, [paso])
 
   const activarUbicacion = () => {

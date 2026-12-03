@@ -49,12 +49,8 @@ export default function PerfilPublicoView({ perfil, userId }: Props) {
   const servicios = obtenerServiciosEmergencia(perfil.ciudad)
 
   useEffect(() => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        pos => setUbicacion({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-        () => {}
-      )
-    }
+    // iOS Safari solo permite geolocation desde un gesto directo del usuario.
+    // No llamamos getCurrentPosition aquí — el usuario toca el botón explícito.
   }, [])
 
   const solicitarUbicacion = (): Promise<Ubicacion> =>
@@ -455,13 +451,21 @@ export default function PerfilPublicoView({ perfil, userId }: Props) {
           </h2>
           {ubicacion ? (
             <div className="p-3 bg-accent-500/10 border border-accent-500/20 rounded-xl">
-              <p className="text-accent-300 text-sm font-semibold">✓ GPS obtenido automáticamente</p>
+              <p className="text-accent-300 text-sm font-semibold">✓ GPS obtenido</p>
               <p className="text-white/40 text-xs mt-0.5">{ubicacion.lat.toFixed(6)}, {ubicacion.lng.toFixed(6)}</p>
               {mapsUrl && <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="text-primary-400 text-xs underline mt-1 block">Ver en Google Maps →</a>}
             </div>
           ) : (
-            <button onClick={solicitarUbicacion} disabled={obteniendoUbicacion} className="w-full btn-primary mb-3 py-2.5 text-sm">
-              {obteniendoUbicacion ? '📍 Obteniendo ubicación...' : '📍 Obtener mi ubicación GPS'}
+            <button
+              onClick={solicitarUbicacion}
+              disabled={obteniendoUbicacion}
+              className="w-full py-3.5 bg-primary-600 hover:bg-primary-500 active:scale-95 text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              style={{ boxShadow: '0 0 15px rgba(99,102,241,0.4)' }}
+            >
+              {obteniendoUbicacion
+                ? <><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Obteniendo GPS…</>
+                : <>📍 Activar mi ubicación GPS</>
+              }
             </button>
           )}
           <div className="mt-3">
