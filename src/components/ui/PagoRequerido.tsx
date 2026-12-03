@@ -89,7 +89,7 @@ export default function PagoRequerido({ children }: PagoRequeridoProps) {
               className="w-full py-3.5 rounded-xl font-bold text-sm bg-[#00C562] hover:bg-[#00b358] text-white active:scale-95 transition-all"
               style={{ boxShadow: '0 0 20px rgba(0,197,98,0.4)' }}
             >
-              💚 Pagar con Nequi
+              💚 Pagar con Nequi — elige tu plan
             </button>
 
             <p className="text-white/20 text-xs">

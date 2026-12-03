@@ -26,6 +26,7 @@ const PLANES = [
     border: 'border-yellow-500/30',
     borderHover: 'hover:border-yellow-400',
     glow: 'rgba(234,179,8,0.3)',
+    linkPago: 'https://checkout.nequi.wompi.co/l/A1Ts94',
   },
   {
     id: 'semanal',
@@ -40,6 +41,7 @@ const PLANES = [
     borderHover: 'hover:border-blue-400',
     glow: 'rgba(59,130,246,0.3)',
     popular: true,
+    linkPago: 'https://checkout.nequi.wompi.co/l/G7AAKr',
   },
   {
     id: 'mensual',
@@ -53,6 +55,7 @@ const PLANES = [
     border: 'border-purple-500/30',
     borderHover: 'hover:border-purple-400',
     glow: 'rgba(168,85,247,0.3)',
+    linkPago: 'https://checkout.nequi.wompi.co/l/SuMFs4',
   },
 ]
 
@@ -80,30 +83,17 @@ export default function PlanesModal({ onClose, authId, nombreUsuario, onSuscripc
 
   const plan = PLANES.find(p => p.id === planSeleccionado)
 
-  // ── Paso 1: abrir Nequi ──────────────────────────────────────────
+  // ── Paso 1: abrir checkout Wompi/Nequi ──────────────────────────
   const pagarConNequi = () => {
     if (!plan) return
     setAbriendo(true)
-
-    const deepLink = `nequi://send?amount=${plan.precio}&phone=${NEQUI_NUMERO}`
-    window.location.href = deepLink
-
-    // Si en 1.8s no hubo navegación (Nequi no está instalado) → abrir web
-    const timer = setTimeout(() => {
-      window.open('https://www.nequi.com.co', '_blank')
+    // Abrir el checkout oficial de Wompi — el usuario solo toca "Pagar"
+    window.open(plan.linkPago, '_blank')
+    // Mostrar pantalla de confirmación tras 1s
+    setTimeout(() => {
       setAbriendo(false)
       setPasoFinal(true)
-    }, 1800)
-
-    // Si el usuario vuelve a esta pestaña → la app de Nequi se abrió
-    const onVisible = () => {
-      if (document.hidden) {
-        clearTimeout(timer)
-        setAbriendo(false)
-        setPasoFinal(true)
-      }
-    }
-    document.addEventListener('visibilitychange', onVisible, { once: true })
+    }, 1000)
   }
 
   // ── Paso 2: registrar pago como PENDIENTE en Supabase ───────────
@@ -239,7 +229,7 @@ export default function PlanesModal({ onClose, authId, nombreUsuario, onSuscripc
                 {abriendo ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Abriendo Nequi…
+                    Abriendo pago…
                   </>
                 ) : (
                   <>
@@ -253,8 +243,7 @@ export default function PlanesModal({ onClose, authId, nombreUsuario, onSuscripc
 
               {planSeleccionado && (
                 <p className="text-center text-white/30 text-xs">
-                  Se abrirá Nequi con el monto precargado al número{' '}
-                  <span className="text-white/50 font-mono">{NEQUI_NUMERO}</span>
+                  Se abrirá el checkout seguro — solo toca <strong className="text-white/50">Pagar</strong>
                 </p>
               )}
             </>
