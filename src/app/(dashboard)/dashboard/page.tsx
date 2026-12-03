@@ -1,5 +1,5 @@
 'use client'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { QrCode, Bike, Phone, Shield, AlertTriangle, Map, Users, ChevronRight, Edit } from 'lucide-react'
 import DashboardLayout from '@/components/layout/DashboardLayout'
@@ -10,6 +10,30 @@ import SOSButton from '@/components/ui/SOSButton'
 import PerfilSetupModal from '@/components/ui/PerfilSetupModal'
 import NotificacionesPermiso from '@/components/ui/NotificacionesPermiso'
 import PlanesModal from '@/components/ui/PlanesModal'
+import { supabase } from '@/lib/supabase'
+
+interface Suscripcion {
+  plan: 'PRUEBA' | 'DIARIO' | 'SEMANAL' | 'MENSUAL'
+  fecha_fin: string
+  estado: 'ACTIVO' | 'VENCIDO' | 'PENDIENTE'
+}
+
+function diasRestantes(fechaFin: string): number {
+  const hoy = new Date()
+  const fin = new Date(fechaFin)
+  const diff = Math.ceil((fin.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24))
+  return Math.max(0, diff)
+}
+
+function labelPlan(plan: string): string {
+  const labels: Record<string, string> = {
+    PRUEBA: 'Mes gratis',
+    DIARIO: 'Diario',
+    SEMANAL: 'Semanal',
+    MENSUAL: 'Mensual',
+  }
+  return labels[plan] ?? plan
+}
 
 export default function DashboardPage() {
   const { user } = useAuth()
@@ -19,6 +43,21 @@ export default function DashboardPage() {
   const [cargando, setCargando] = useState(true)
   const [mostrarSetup, setMostrarSetup] = useState(false)
   const [mostrarPlanes, setMostrarPlanes] = useState(false)
+  const [suscripcion, setSuscripcion] = useState<Suscripcion | null>(null)
+
+  // Cargar suscripción activa (reutilizable para refrescar desde PlanesModal)
+  const cargarSuscripcion = useCallback(async () => {
+    if (!user) return
+    const { data } = await supabase
+      .from('suscripciones')
+      .select('plan, fecha_fin, estado')
+      .eq('estado', 'ACTIVO')
+      .gt('fecha_fin', new Date().toISOString())
+      .order('fecha_fin', { ascending: false })
+      .limit(1)
+      .single()
+    setSuscripcion(data as Suscripcion | null)
+  }, [user])
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -41,7 +80,8 @@ export default function DashboardPage() {
       setCargando(false)
     }
     cargarDatos()
-  }, [user])
+    cargarSuscripcion()
+  }, [user, cargarSuscripcion])
 
   const accesos = [
     { href: '/dashboard/qr', icono: QrCode, titulo: 'Mi código QR', desc: 'Ver y descargar tu QR', color: 'text-primary-400', bg: 'bg-primary-500/10' },
@@ -71,7 +111,9 @@ export default function DashboardPage() {
       {mostrarPlanes && (
         <PlanesModal
           onClose={() => setMostrarPlanes(false)}
+          authId={user?.uid}
           nombreUsuario={perfil?.nombres || user?.displayName || undefined}
+          onSuscripcionActiva={() => { cargarSuscripcion(); setMostrarPlanes(false) }}
         />
       )}
       <SOSButton userId={user?.uid} />
@@ -96,12 +138,28 @@ export default function DashboardPage() {
               <div className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${perfil?.qrActivo ? 'bg-accent-500/20 text-accent-300 border border-accent-500/30' : 'bg-red-500/20 text-red-300 border border-red-500/30'}`}>
                 {perfil?.qrActivo ? '✓ QR Activo' : '✗ QR Inactivo'}
               </div>
-              <button
-                onClick={() => setMostrarPlanes(true)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#00C562]/20 text-[#00e070] border border-[#00C562]/40 hover:bg-[#00C562]/30 transition-colors"
-              >
-                💚 Ver planes
-              </button>
+              {suscripcion ? (
+                /* Plan activo: muestra nombre del plan y días restantes */
+                <button
+                  onClick={() => setMostrarPlanes(true)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#00C562]/20 text-[#00e070] border border-[#00C562]/40 hover:bg-[#00C562]/30 transition-colors text-right"
+                >
+                  💚 {labelPlan(suscripcion.plan)}
+                  <span className="block text-[10px] text-[#00e070]/60 font-normal">
+                    {diasRestantes(suscripcion.fecha_fin) === 0
+                      ? 'Vence hoy'
+                      : `${diasRestantes(suscripcion.fecha_fin)}d restantes`}
+                  </span>
+                </button>
+              ) : (
+                /* Sin plan activo: invitar a comprar */
+                <button
+                  onClick={() => setMostrarPlanes(true)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/5 text-white/50 border border-white/10 hover:bg-[#00C562]/20 hover:text-[#00e070] hover:border-[#00C562]/40 transition-colors"
+                >
+                  💚 Ver planes
+                </button>
+              )}
             </div>
           </div>
         </div>
