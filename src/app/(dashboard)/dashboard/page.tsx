@@ -36,7 +36,7 @@ function labelPlan(plan: string): string {
 }
 
 export default function DashboardPage() {
-  const { user } = useAuth()
+  const { user, esAdmin } = useAuth()
   const [perfil, setPerfil] = useState<MotocyclistProfile | null>(null)
   const [moto, setMoto] = useState<Motocicleta | null>(null)
   const [contactos, setContactos] = useState<ContactoEmergencia[]>([])
@@ -48,7 +48,6 @@ export default function DashboardPage() {
   // Cargar suscripción activa O pendiente
   const cargarSuscripcion = useCallback(async () => {
     if (!user) return
-    // Busca primero activa, si no hay busca pendiente
     const { data } = await supabase
       .from('suscripciones')
       .select('plan, fecha_fin, estado')
@@ -63,9 +62,9 @@ export default function DashboardPage() {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const setupCompleto = localStorage.getItem('motosafe_setup_completo')
-      if (!setupCompleto) setMostrarSetup(true)
+      if (!setupCompleto && !esAdmin) setMostrarSetup(true)
     }
-  }, [])
+  }, [esAdmin])
 
   useEffect(() => {
     if (!user) return
@@ -81,10 +80,8 @@ export default function DashboardPage() {
       setCargando(false)
     }
     cargarDatos()
-    cargarSuscripcion()
-  }, [user, cargarSuscripcion])
-
-  const accesos = [
+    if (!esAdmin) cargarSuscripcion()
+  }, [user, cargarSuscripcion, esAdmin])
     { href: '/dashboard/qr', icono: QrCode, titulo: 'Mi código QR', desc: 'Ver y descargar tu QR', color: 'text-primary-400', bg: 'bg-primary-500/10' },
     { href: '/dashboard/moto', icono: Bike, titulo: 'Mi motocicleta', desc: 'Datos y documentos', color: 'text-accent-400', bg: 'bg-accent-500/10' },
     { href: '/dashboard/emergencias', icono: Shield, titulo: 'Emergencias', desc: 'Centro de ayuda', color: 'text-red-400', bg: 'bg-red-500/10' },
@@ -108,7 +105,7 @@ export default function DashboardPage() {
 
   return (
     <DashboardLayout>
-      {mostrarSetup && <PerfilSetupModal onComplete={() => setMostrarSetup(false)} />}
+      {mostrarSetup && !esAdmin && <PerfilSetupModal onComplete={() => setMostrarSetup(false)} />}
       {mostrarPlanes && (
         <PlanesModal
           onClose={() => setMostrarPlanes(false)}
