@@ -82,6 +82,8 @@ export default function DashboardPage() {
     cargarDatos()
     if (!esAdmin) cargarSuscripcion()
   }, [user, cargarSuscripcion, esAdmin])
+
+  const accesos = [
     { href: '/dashboard/qr', icono: QrCode, titulo: 'Mi código QR', desc: 'Ver y descargar tu QR', color: 'text-primary-400', bg: 'bg-primary-500/10' },
     { href: '/dashboard/moto', icono: Bike, titulo: 'Mi motocicleta', desc: 'Datos y documentos', color: 'text-accent-400', bg: 'bg-accent-500/10' },
     { href: '/dashboard/emergencias', icono: Shield, titulo: 'Emergencias', desc: 'Centro de ayuda', color: 'text-red-400', bg: 'bg-red-500/10' },
