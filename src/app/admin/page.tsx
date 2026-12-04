@@ -85,6 +85,7 @@ export default function AdminPage() {
     { href: '/admin/usuarios', icono: Users, titulo: 'Gestionar usuarios', desc: 'Ver, activar, bloquear y cambiar roles', badge: null },
     { href: '/admin/suscripciones', icono: CreditCard, titulo: 'Suscripciones y pagos', desc: 'Aprobar pagos Nequi y gestionar planes', badge: stats.suscripcionesPendientes > 0 ? stats.suscripcionesPendientes : null },
     { href: '/admin/ambulancias', icono: Ambulance, titulo: 'Centrales de ambulancia', desc: 'Agregar, bloquear y eliminar centrales', badge: null },
+    { href: '/admin/sos', icono: Shield, titulo: 'Burbuja SOS', desc: 'Editar botones, colores y textos del menú SOS', badge: null },
     { href: '/admin/alertas', icono: AlertTriangle, titulo: 'Alertas viales', desc: 'Moderar y verificar alertas reportadas', badge: null },
     { href: '/admin/establecimientos', icono: Map, titulo: 'Establecimientos', desc: 'Aprobar y administrar el mapa motero', badge: null },
     { href: '/admin/reportes', icono: FileText, titulo: 'Reportes de emergencia', desc: 'Consultar reportes activos e historial', badge: null },

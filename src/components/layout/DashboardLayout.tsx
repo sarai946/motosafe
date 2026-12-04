@@ -1,5 +1,5 @@
 'use client'
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { cerrarSesion } from '@/lib/auth'
+import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
@@ -23,9 +24,24 @@ const navItems = [
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarAbierto, setSidebarAbierto] = useState(false)
+  const [esAdminLocal, setEsAdminLocal] = useState(false)
   const pathname = usePathname()
   const router = useRouter()
   const { user, esAdmin } = useAuth()
+
+  // Leer rol directo de Supabase como respaldo por si el contexto tarda
+  useEffect(() => {
+    if (esAdmin) { setEsAdminLocal(true); return }
+    if (!user) return
+    supabase
+      .from('usuarios')
+      .select('role')
+      .eq('auth_id', user.uid)
+      .single()
+      .then(({ data }) => {
+        if (data?.role === 'admin' || data?.role === 'superadmin') setEsAdminLocal(true)
+      })
+  }, [user, esAdmin])
 
   const handleCerrarSesion = async () => {
     await cerrarSesion()
@@ -85,7 +101,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </Link>
         ))}
 
-        {esAdmin && (
+        {esAdminLocal && (
           <>
             <div className="pt-3 pb-1 px-3">
               <p className="text-white/20 text-xs uppercase tracking-wider">Administración</p>
