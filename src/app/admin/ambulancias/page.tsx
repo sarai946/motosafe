@@ -5,7 +5,7 @@ import {
   ChevronLeft, RefreshCw, Plus, CheckCircle,
   XCircle, Trash2, Phone, MapPin, Ambulance
 } from 'lucide-react'
-import DashboardLayout from '@/components/layout/DashboardLayout'
+import AdminLayout from '@/components/layout/AdminLayout'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
 import toast from 'react-hot-toast'
@@ -122,7 +122,7 @@ export default function AdminAmbulanciasPage() {
   if (authCargando || !esAdmin) return null
 
   return (
-    <DashboardLayout>
+    <AdminLayout>
       <div className="p-4 md:p-6 max-w-4xl space-y-5">
 
         {/* Header */}
@@ -262,6 +262,6 @@ export default function AdminAmbulanciasPage() {
           </div>
         )}
       </div>
-    </DashboardLayout>
+    </AdminLayout>
   )
 }

@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, Save, Eye } from 'lucide-react'
-import DashboardLayout from '@/components/layout/DashboardLayout'
+import AdminLayout from '@/components/layout/AdminLayout'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
 import toast from 'react-hot-toast'
@@ -88,7 +88,7 @@ export default function AdminSOSPage() {
   const botones = Object.entries(config) as [keyof BotonesConfig, any][]
 
   return (
-    <DashboardLayout>
+    <AdminLayout>
       <div className="p-4 md:p-6 max-w-2xl space-y-6">
 
         {/* Header */}
@@ -203,6 +203,6 @@ export default function AdminSOSPage() {
           Los cambios se aplican en tiempo real para todos los usuarios.
         </p>
       </div>
-    </DashboardLayout>
+    </AdminLayout>
   )
 }

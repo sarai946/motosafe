@@ -5,7 +5,7 @@ import {
   CheckCircle, XCircle, Clock, Eye, Shield,
   MapPin, Phone, ChevronDown, ChevronUp, RefreshCw
 } from 'lucide-react'
-import DashboardLayout from '@/components/layout/DashboardLayout'
+import AdminLayout from '@/components/layout/AdminLayout'
 import { useAuth } from '@/context/AuthContext'
 import {
   obtenerSolicitudesEstablecimiento,
@@ -115,7 +115,7 @@ export default function AdminEstablecimientosPage() {
   const pendientes = solicitudes.filter(s => s.estado === 'PENDIENTE' || s.estado === 'EN_REVISION')
 
   return (
-    <DashboardLayout>
+    <AdminLayout>
       <div className="p-4 md:p-6 max-w-4xl space-y-5">
         <div className="flex items-center justify-between">
           <div>
@@ -329,6 +329,6 @@ export default function AdminEstablecimientosPage() {
           )
         )}
       </div>
-    </DashboardLayout>
+    </AdminLayout>
   )
 }

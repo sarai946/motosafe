@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { FileText, Search, MapPin, Clock, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react'
-import DashboardLayout from '@/components/layout/DashboardLayout'
+import AdminLayout from '@/components/layout/AdminLayout'
 import { useAuth } from '@/context/AuthContext'
 import { obtenerTodosReportes, actualizarEstadoReporte } from '@/lib/firestore'
 import type { ReporteEmergencia, EstadoReporte } from '@/types'
@@ -75,7 +75,7 @@ export default function AdminReportesPage() {
   if (authCargando || !esAdmin) return null
 
   return (
-    <DashboardLayout>
+    <AdminLayout>
       <div className="p-4 md:p-6 space-y-5 max-w-4xl">
         {/* Header */}
         <div>
@@ -239,6 +239,6 @@ export default function AdminReportesPage() {
           </div>
         )}
       </div>
-    </DashboardLayout>
+    </AdminLayout>
   )
 }

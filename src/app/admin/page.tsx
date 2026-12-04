@@ -7,7 +7,7 @@ import {
   Bell, FileText, ChevronRight, CreditCard, Ambulance,
   RefreshCw, TrendingUp
 } from 'lucide-react'
-import DashboardLayout from '@/components/layout/DashboardLayout'
+import AdminLayout from '@/components/layout/AdminLayout'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
 
@@ -92,7 +92,7 @@ export default function AdminPage() {
   ]
 
   return (
-    <DashboardLayout>
+    <AdminLayout>
       <div className="p-4 md:p-6 max-w-4xl space-y-6">
 
         {/* Header */}
@@ -156,6 +156,6 @@ export default function AdminPage() {
         </div>
 
       </div>
-    </DashboardLayout>
+    </AdminLayout>
   )
 }

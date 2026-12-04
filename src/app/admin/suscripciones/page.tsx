@@ -2,7 +2,7 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { CheckCircle, XCircle, Clock, RefreshCw, CreditCard } from 'lucide-react'
-import DashboardLayout from '@/components/layout/DashboardLayout'
+import AdminLayout from '@/components/layout/AdminLayout'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
 import toast from 'react-hot-toast'
@@ -122,7 +122,7 @@ export default function AdminSuscripcionesPage() {
   const pendientes = suscripciones.filter(s => s.estado === 'PENDIENTE').length
 
   return (
-    <DashboardLayout>
+    <AdminLayout>
       <div className="p-4 md:p-6 max-w-4xl space-y-6">
 
         {/* Header */}
@@ -270,6 +270,6 @@ export default function AdminSuscripcionesPage() {
           </div>
         )}
       </div>
-    </DashboardLayout>
+    </AdminLayout>
   )
 }

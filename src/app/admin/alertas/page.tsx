@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertTriangle, Search, CheckCircle, XCircle, MapPin, Clock, ThumbsUp, ThumbsDown } from 'lucide-react'
-import DashboardLayout from '@/components/layout/DashboardLayout'
+import AdminLayout from '@/components/layout/AdminLayout'
 import { useAuth } from '@/context/AuthContext'
 import { obtenerTodasAlertas, verificarAlerta } from '@/lib/firestore'
 import type { AlertaVial, TipoAlerta } from '@/types'
@@ -87,7 +87,7 @@ export default function AdminAlertasPage() {
   if (authCargando || !esAdmin) return null
 
   return (
-    <DashboardLayout>
+    <AdminLayout>
       <div className="p-4 md:p-6 space-y-5 max-w-4xl">
         <div>
           <h1 className="text-white font-display font-bold text-2xl flex items-center gap-2">
@@ -202,6 +202,6 @@ export default function AdminAlertasPage() {
           </div>
         )}
       </div>
-    </DashboardLayout>
+    </AdminLayout>
   )
 }
