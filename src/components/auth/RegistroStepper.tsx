@@ -1,6 +1,6 @@
 'use client'
-import React, { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import React, { useState, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -12,6 +12,7 @@ import {
 import { registrarUsuario } from '@/lib/auth'
 import { guardarPerfil, guardarMotocicleta, guardarContactoEmergencia, guardarInfoMedica } from '@/lib/firestore'
 import { inicializarQR } from '@/lib/qr'
+import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
@@ -60,10 +61,30 @@ const PASOS = [
 
 export default function RegistroStepper() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const serialRef = searchParams.get('ref') || null   // QR serial del admin
+
   const [pasoActual, setPasoActual] = useState(1)
   const [cargando, setCargando] = useState(false)
   const [verPass, setVerPass] = useState(false)
   const [verPass2, setVerPass2] = useState(false)
+
+  // Si viene con serial, verificar que sea válido
+  useEffect(() => {
+    if (!serialRef) return
+    supabase
+      .from('qr_seriales')
+      .select('estado')
+      .eq('serial', serialRef)
+      .single()
+      .then(({ data }) => {
+        if (!data || data.estado !== 'DISPONIBLE') {
+          toast.error('Este código QR ya fue usado o no es válido.')
+        } else {
+          toast.success(`✅ Código QR válido: ${serialRef}`)
+        }
+      })
+  }, [serialRef])
 
   // Datos acumulados
   const [datosPaso1, setDatosPaso1] = useState<Paso1Data | null>(null)
@@ -176,7 +197,33 @@ export default function RegistroStepper() {
         })
       }
 
-      // 7. Registro completado
+      // 7. Vincular serial QR si vino con ?ref=
+      if (serialRef) {
+        try {
+          // Buscar el user_id interno del usuario recién creado
+          const { data: usuarioDb } = await supabase
+            .from('usuarios')
+            .select('id')
+            .eq('auth_id', user.uid)
+            .single()
+
+          if (usuarioDb) {
+            await supabase
+              .from('qr_seriales')
+              .update({
+                estado: 'USADO',
+                user_id: usuarioDb.id,
+                usado_at: new Date().toISOString(),
+              })
+              .eq('serial', serialRef)
+              .eq('estado', 'DISPONIBLE')
+          }
+        } catch {
+          // No es crítico si falla el serial, el usuario ya quedó registrado
+        }
+      }
+
+      // 8. Registro completado
       toast.success('¡Perfil creado exitosamente! Bienvenido a MotoSafe 🏍️', { duration: 4000 })
       router.push('/dashboard')
     } catch (error: any) {
@@ -232,6 +279,15 @@ export default function RegistroStepper() {
         {/* ===================== PASO 1: Datos personales ===================== */}
         {pasoActual === 1 && (
           <div className="card animate-fade-in">
+            {serialRef && (
+              <div className="mb-4 p-3 bg-accent-500/10 border border-accent-500/30 rounded-xl flex items-center gap-2">
+                <span className="text-accent-400 text-lg">🏍️</span>
+                <div>
+                  <p className="text-accent-300 font-semibold text-sm">Registro con QR MotoSafe</p>
+                  <p className="text-white/40 text-xs font-mono">Serial: {serialRef}</p>
+                </div>
+              </div>
+            )}
             <h2 className="text-white font-display font-bold text-xl mb-1">Datos personales</h2>
             <p className="text-white/40 text-sm mb-6">Esta información se usará para tu perfil de emergencia</p>
             <form onSubmit={avanzarPaso1} className="space-y-4">

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import {
   Shield, Users, CreditCard, AlertTriangle, Map,
   FileText, LogOut, Menu, X, ChevronRight,
-  Ambulance, Settings, Zap
+  Ambulance, Settings, Zap, QrCode
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { cerrarSesion } from '@/lib/auth'
@@ -16,6 +16,7 @@ const adminNav = [
   { href: '/admin',              label: 'Panel principal',     icono: Shield,       exact: true },
   { href: '/admin/usuarios',     label: 'Usuarios',            icono: Users },
   { href: '/admin/suscripciones',label: 'Suscripciones',       icono: CreditCard },
+  { href: '/admin/qr',           label: 'QR de registro',      icono: QrCode },
   { href: '/admin/ambulancias',  label: 'Ambulancias',         icono: Ambulance },
   { href: '/admin/alertas',      label: 'Alertas viales',      icono: AlertTriangle },
   { href: '/admin/establecimientos', label: 'Establecimientos', icono: Map },
