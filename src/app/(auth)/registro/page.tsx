@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { Suspense } from 'react'
 import Link from 'next/link'
 import { Shield } from 'lucide-react'
 import RegistroStepper from '@/components/auth/RegistroStepper'
@@ -28,7 +28,13 @@ export default function RegistroPage() {
           </p>
         </div>
       </div>
-      <RegistroStepper />
+      <Suspense fallback={
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
+        </div>
+      }>
+        <RegistroStepper />
+      </Suspense>
     </div>
   )
 }
