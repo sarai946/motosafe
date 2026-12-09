@@ -85,8 +85,14 @@ function LoginCentral({ onLogin }: { onLogin: (conductor: Conductor) => void }) 
   }
 
   return (
-    <div className="min-h-screen bg-dark-900 flex items-center justify-center p-4">
-      <div className="w-full max-w-sm space-y-6">
+    <div className="min-h-screen relative flex items-center justify-center p-4"
+      style={{
+        backgroundImage: 'url(/Ambulancia.urgencias.png)',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}>
+      <div className="absolute inset-0 bg-black/65" />
+      <div className="w-full max-w-sm space-y-6 relative z-10">
         <div className="text-center">
           <div className="w-16 h-16 bg-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg" style={{ boxShadow: '0 0 30px rgba(220,38,38,0.4)' }}>
             <Shield className="w-8 h-8 text-white" />
@@ -232,9 +238,11 @@ function PanelConductor({ conductor: initialConductor, onLogout }: { conductor: 
   }
 
   return (
-    <div className="min-h-screen bg-dark-900">
+    <div className="min-h-screen relative"
+      style={{ backgroundImage: 'url(/Ambulancia.urgencias.png)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      <div className="absolute inset-0 bg-black/70" />
       {/* Header */}
-      <div className="bg-gradient-to-r from-red-800 to-red-600 py-4 px-4 sticky top-0 z-10">
+      <div className="bg-gradient-to-r from-red-900/90 to-red-700/90 py-4 px-4 sticky top-0 z-10 backdrop-blur-sm relative">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
@@ -264,7 +272,7 @@ function PanelConductor({ conductor: initialConductor, onLogout }: { conductor: 
 
       {/* Estado cuenta */}
       {!conductor.verificado && (
-        <div className="max-w-2xl mx-auto px-4 pt-4">
+        <div className="max-w-2xl mx-auto px-4 pt-4 relative z-10">
           <div className="p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-xl flex items-center gap-2">
             <Clock className="w-4 h-4 text-yellow-400 shrink-0" />
             <p className="text-yellow-300 text-xs font-medium">
@@ -275,7 +283,7 @@ function PanelConductor({ conductor: initialConductor, onLogout }: { conductor: 
       )}
 
       {/* Tabs */}
-      <div className="max-w-2xl mx-auto px-4 pt-4">
+      <div className="max-w-2xl mx-auto px-4 pt-4 relative z-10">
         <div className="flex gap-1 bg-dark-700 p-1 rounded-xl mb-4">
           <button onClick={() => setTab('solicitudes')}
             className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1 ${
@@ -298,7 +306,7 @@ function PanelConductor({ conductor: initialConductor, onLogout }: { conductor: 
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto px-4 pb-8 space-y-3">
+      <div className="max-w-2xl mx-auto px-4 pb-8 space-y-3 relative z-10">
 
         {/* ── SOLICITUDES ── */}
         {tab === 'solicitudes' && (

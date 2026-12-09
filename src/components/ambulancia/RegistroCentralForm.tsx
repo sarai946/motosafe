@@ -82,8 +82,10 @@ export default function RegistroCentralForm() {
   }
 
   if (enviado) return (
-    <div className="min-h-screen bg-dark-900 flex items-center justify-center p-4">
-      <div className="max-w-md w-full text-center space-y-5">
+    <div className="min-h-screen relative flex items-center justify-center p-4"
+      style={{ backgroundImage: 'url(/Ambulancia.urgencias.png)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      <div className="absolute inset-0 bg-black/65" />
+      <div className="max-w-md w-full text-center space-y-5 relative z-10">
         <div className="w-20 h-20 bg-accent-500/20 rounded-full flex items-center justify-center mx-auto">
           <CheckCircle className="w-10 h-10 text-accent-400" />
         </div>
@@ -113,9 +115,12 @@ export default function RegistroCentralForm() {
   ]
 
   return (
-    <div className="min-h-screen bg-dark-900">
+    <div className="min-h-screen relative"
+      style={{ backgroundImage: 'url(/Ambulancia.urgencias.png)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      <div className="absolute inset-0 bg-black/65" />
+      <div className="relative z-10">
       {/* Header */}
-      <div className="bg-gradient-to-r from-red-700 to-red-500 py-4 px-4">
+      <div className="bg-gradient-to-r from-red-900/90 to-red-700/90 py-4 px-4 backdrop-blur-sm">
         <div className="max-w-lg mx-auto flex items-center gap-3">
           <Shield className="w-6 h-6 text-white" />
           <div>
@@ -277,6 +282,7 @@ export default function RegistroCentralForm() {
           ¿Ya tienes cuenta?{' '}
           <Link href="/ambulancia/dashboard" className="text-red-400 hover:text-red-300">Iniciar sesión →</Link>
         </p>
+      </div>
       </div>
     </div>
   )
