@@ -108,12 +108,13 @@ export default function LoginPage() {
 
   // ── Login motociclista ─────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-hero-gradient flex items-center justify-center p-4">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-accent-500/8 rounded-full blur-3xl" />
-      </div>
-
+    <div className="min-h-screen flex items-center justify-center p-4 relative"
+      style={{
+        backgroundImage: "url('/MotoSafe_ Seguridad sobre ruedas.png')",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}>
+      <div className="absolute inset-0 bg-black/65" />
       <div className="w-full max-w-md relative z-10">
         {/* Botón volver */}
         <button

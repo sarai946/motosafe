@@ -11,8 +11,15 @@ export const metadata: Metadata = {
 
 export default function RegistroPage() {
   return (
-    <div className="min-h-screen bg-dark-900">
-      <div className="bg-dark-800 border-b border-white/10 py-4 px-4">
+    <div className="min-h-screen relative"
+      style={{
+        backgroundImage: "url('/MotoSafe_ Seguridad sobre ruedas.png')",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}>
+      <div className="absolute inset-0 bg-black/65" />
+      <div className="relative z-10">
+      <div className="bg-dark-800/80 border-b border-white/10 py-4 px-4 backdrop-blur-sm">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <div className="w-8 h-8 bg-primary-500 rounded-xl flex items-center justify-center">
@@ -35,6 +42,7 @@ export default function RegistroPage() {
       }>
         <RegistroStepper />
       </Suspense>
+      </div>
     </div>
   )
 }
