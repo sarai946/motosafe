@@ -6,7 +6,7 @@ import { useSuscripcion } from '@/hooks/useSuscripcion'
 import PlanesModal from '@/components/ui/PlanesModal'
 import { useAuth } from '@/context/AuthContext'
 
-type Paso = 'cerrado' | 'menu' | 'reten_sentido' | 'reten_ok' | 'ambulancia_ok'
+type Paso = 'cerrado' | 'menu' | 'reten_sentido' | 'reten_ok' | 'ambulancia_solicitando' | 'ambulancia_ok'
 
 interface Props {
   userId?: string
@@ -18,6 +18,7 @@ export default function SOSButton({ userId }: Props) {
   const [paso, setPaso] = useState<Paso>('cerrado')
   const [ubicacion, setUbicacion] = useState<{ lat: number; lng: number } | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const [solicitudId, setSolicitudId] = useState<string | null>(null)
   const [mostrarPlanes, setMostrarPlanes] = useState(false)
 
   const obtenerUbicacion = (): Promise<{ lat: number; lng: number } | null> =>
@@ -37,9 +38,81 @@ export default function SOSButton({ userId }: Props) {
     if (loc) setUbicacion(loc)
   }
 
-  const solicitarAmbulancia = () => {
-    // Redirigir al perfil de emergencia para la solicitud completa
-    window.location.href = '/perfil/demo'
+  const solicitarAmbulancia = async () => {
+    setPaso('ambulancia_solicitando')
+    setGuardando(true)
+    try {
+      // 1. Obtener GPS
+      const loc = ubicacion || await obtenerUbicacion()
+
+      // 2. Obtener perfil del usuario para datos médicos
+      let datosAccidentado: any = {
+        accidentado_user_id: userId || 'anonimo',
+        accidentado_nombres: user?.displayName?.split(' ')[0] || 'Motociclista',
+        accidentado_apellidos: user?.displayName?.split(' ').slice(1).join(' ') || '',
+      }
+
+      if (userId) {
+        const { data: perfilDb } = await supabase
+          .from('perfiles')
+          .select('nombres, apellidos')
+          .eq('user_id', (await supabase.from('usuarios').select('id').eq('auth_id', userId).single()).data?.id)
+          .single()
+
+        const { data: motoDb } = await supabase
+          .from('motocicletas')
+          .select('placa')
+          .eq('user_id', (await supabase.from('usuarios').select('id').eq('auth_id', userId).single()).data?.id)
+          .single()
+
+        const { data: medDb } = await supabase
+          .from('info_medica')
+          .select('grupo_sanguineo, eps, alergias, condiciones_medicas')
+          .eq('user_id', (await supabase.from('usuarios').select('id').eq('auth_id', userId).single()).data?.id)
+          .single()
+
+        if (perfilDb) {
+          datosAccidentado.accidentado_nombres = perfilDb.nombres
+          datosAccidentado.accidentado_apellidos = perfilDb.apellidos
+        }
+        if (motoDb) datosAccidentado.accidentado_placa = motoDb.placa
+        if (medDb) {
+          datosAccidentado.accidentado_sangre = medDb.grupo_sanguineo
+          datosAccidentado.accidentado_eps = medDb.eps
+          datosAccidentado.accidentado_alergias = medDb.alergias
+        }
+      }
+
+      // 3. Crear solicitud en Supabase
+      const mapsUrl = loc ? `https://www.google.com/maps?q=${loc.lat},${loc.lng}` : null
+      const { data: nuevaSolicitud, error } = await supabase
+        .from('solicitudes_ambulancia')
+        .insert({
+          ...datosAccidentado,
+          lat: loc?.lat || null,
+          lng: loc?.lng || null,
+          maps_url: mapsUrl,
+          estado: 'PENDIENTE',
+        })
+        .select('id')
+        .single()
+
+      if (error) throw error
+
+      setSolicitudId(nuevaSolicitud.id)
+      setPaso('ambulancia_ok')
+
+      toast('🚑 Solicitud enviada a ambulancias cercanas', {
+        style: { background: '#dc2626', color: '#fff' },
+        duration: 4000,
+      })
+    } catch (err) {
+      console.error(err)
+      toast.error('Error al solicitar ambulancia')
+      setPaso('menu')
+    } finally {
+      setGuardando(false)
+    }
   }
 
   const reportarReten = async (sentido: 'MISMO' | 'CONTRARIO') => {
@@ -178,7 +251,36 @@ export default function SOSButton({ userId }: Props) {
         </div>
       )}
 
-      {/* ── Selector de sentido del retén ── */}
+      {/* ── Solicitando ambulancia ── */}
+      {paso === 'ambulancia_solicitando' && (
+        <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-72">
+          <div className="bg-dark-800 border border-red-500/40 rounded-2xl p-6 shadow-2xl text-center space-y-4">
+            <div className="w-14 h-14 border-4 border-red-500 border-t-transparent rounded-full animate-spin mx-auto" />
+            <p className="text-white font-bold text-lg">Solicitando ambulancia...</p>
+            <p className="text-white/40 text-xs">Obteniendo tu ubicación y notificando unidades cercanas</p>
+          </div>
+        </div>
+      )}
+
+      {/* ── Ambulancia solicitada OK ── */}
+      {paso === 'ambulancia_ok' && solicitudId && (
+        <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-80">
+          <div className="bg-dark-800 border border-red-500/40 rounded-2xl p-5 shadow-2xl text-center space-y-3">
+            <p className="text-4xl">🚑</p>
+            <p className="text-white font-bold text-lg">¡Solicitud enviada!</p>
+            <p className="text-white/50 text-sm">Las ambulancias más cercanas fueron notificadas. Una de ellas aceptará tu solicitud en breve.</p>
+            <a
+              href={`/ambulancia/solicitud/${solicitudId}`}
+              className="w-full block py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl transition-colors"
+            >
+              Ver estado de la solicitud →
+            </a>
+            <button onClick={() => setPaso('cerrado')} className="w-full py-2 text-white/30 text-xs">
+              Cerrar
+            </button>
+          </div>
+        </div>
+      )}
       {paso === 'reten_sentido' && (
         <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-80">
           <div className="bg-dark-800 border border-yellow-500/30 rounded-2xl p-5 shadow-2xl">

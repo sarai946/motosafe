@@ -1,296 +1,380 @@
 'use client'
-import React, { useState } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import {
-  Shield, Mail, Lock, Eye, EyeOff,
-  Plus, Trash2, CheckCircle, LogOut,
-  Ambulance
+  Shield, Mail, Lock, Eye, EyeOff, LogOut,
+  MapPin, Phone, CheckCircle, XCircle,
+  Clock, RefreshCw, Bell, User
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { supabase } from '@/lib/supabase'
 
-// ── Tipos ─────────────────────────────────────────────────────
-interface AmbulanciaFlota {
+interface Conductor {
   id: string
-  placa: string
-  tipo: 'BASICA' | 'MEDICALIZADA' | 'NEONATAL' | 'BARIATRICA'
-  conductor: string
+  nombres: string
+  apellidos: string
+  empresa: string
+  placa_ambulancia: string
+  tipo_ambulancia: string
+  ciudad: string
+  estado: string
+  verificado: boolean
   disponible: boolean
+  auth_id: string
 }
 
-const TIPOS_AMB = [
-  { valor: 'BASICA',       label: 'Básica',       emoji: '🚑' },
-  { valor: 'MEDICALIZADA', label: 'Medicalizada', emoji: '🏥' },
-  { valor: 'NEONATAL',     label: 'Neonatal',     emoji: '👶' },
-  { valor: 'BARIATRICA',   label: 'Bariátrica',   emoji: '⚕️' },
-]
+interface Solicitud {
+  id: string
+  accidentado_nombres: string
+  accidentado_apellidos: string
+  accidentado_placa: string
+  accidentado_sangre: string
+  accidentado_eps: string
+  accidentado_alergias: string
+  lat: number
+  lng: number
+  direccion: string
+  maps_url: string
+  foto_url: string
+  estado: string
+  created_at: string
+  conductor_id: string | null
+}
 
-// ── Login de la central ───────────────────────────────────────
-function LoginCentral({ onLogin }: { onLogin: (email: string) => void }) {
-  const [email, setEmail]       = useState('')
+function tiempoTranscurrido(fecha: string): string {
+  const seg = Math.floor((Date.now() - new Date(fecha).getTime()) / 1000)
+  if (seg < 60) return `hace ${seg}s`
+  if (seg < 3600) return `hace ${Math.floor(seg / 60)}min`
+  return `hace ${Math.floor(seg / 3600)}h`
+}
+
+// ── Login ─────────────────────────────────────────────────────
+function LoginCentral({ onLogin }: { onLogin: (conductor: Conductor) => void }) {
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [verPass, setVerPass]   = useState(false)
+  const [verPass, setVerPass] = useState(false)
   const [cargando, setCargando] = useState(false)
 
   const handleLogin = async () => {
     if (!email || !password) { toast.error('Completa los campos'); return }
     setCargando(true)
-    // Demo: cualquier email/contraseña entra (hasta conectar Supabase Auth)
-    setTimeout(() => {
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+      if (error) throw error
+
+      const { data: conductor, error: err2 } = await supabase
+        .from('conductores_ambulancia')
+        .select('*')
+        .eq('auth_id', data.user.id)
+        .single()
+
+      if (err2 || !conductor) throw new Error('No se encontró el perfil de ambulancia')
+      toast.success(`Bienvenido, ${conductor.nombres}`)
+      onLogin(conductor as Conductor)
+    } catch (e: any) {
+      toast.error(e.message || 'Error al iniciar sesión')
+    } finally {
       setCargando(false)
-      onLogin(email)
-      toast.success('Bienvenido a MotoSafe Centrales')
-    }, 800)
+    }
   }
 
   return (
     <div className="min-h-screen bg-dark-900 flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+      <div className="w-full max-w-sm space-y-6">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg" style={{ boxShadow: '0 0 30px rgba(220,38,38,0.4)' }}>
             <Shield className="w-8 h-8 text-white" />
           </div>
           <h1 className="text-white font-bold text-2xl">MotoSafe</h1>
-          <p className="text-white/40 text-sm mt-1">Acceso exclusivo · Centrales de Ambulancia</p>
+          <p className="text-white/40 text-sm mt-1">Panel de Ambulancias</p>
         </div>
 
         <div className="card border border-white/10 space-y-4">
-          <h2 className="text-white font-semibold">Iniciar sesión</h2>
-
           <div>
             <label className="input-label">Correo electrónico</label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
               <input value={email} onChange={e => setEmail(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleLogin()}
-                type="email" className="input-field pl-10" placeholder="central@empresa.com" />
+                type="email" className="input-field pl-10" placeholder="tu@email.com" />
             </div>
           </div>
-
           <div>
             <label className="input-label">Contraseña</label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
               <input value={password} onChange={e => setPassword(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleLogin()}
-                type={verPass ? 'text' : 'password'} className="input-field pl-10 pr-10"
-                placeholder="••••••••" />
-              <button onClick={() => setVerPass(!verPass)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white">
+                type={verPass ? 'text' : 'password'} className="input-field pl-10 pr-10" placeholder="••••••••" />
+              <button onClick={() => setVerPass(!verPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30">
                 {verPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
           </div>
-
           <button onClick={handleLogin} disabled={cargando}
             className="w-full py-3 bg-red-600 hover:bg-red-500 disabled:opacity-60 text-white font-bold rounded-xl transition-colors">
             {cargando ? 'Entrando...' : '🚑 Entrar al panel'}
           </button>
-
           <p className="text-white/30 text-xs text-center">
-            ¿No tienes acceso?{' '}
-            <Link href="/ambulancia/registro" className="text-red-400 hover:text-red-300">
-              Registrar mi central
-            </Link>
+            ¿No tienes cuenta?{' '}
+            <Link href="/ambulancia/registro" className="text-red-400 hover:text-red-300">Registrarme →</Link>
           </p>
         </div>
-
-        <p className="text-white/20 text-xs text-center mt-4">
-          Las credenciales son asignadas por el equipo de MotoSafe tras verificar tu habilitación legal.
-        </p>
       </div>
     </div>
   )
 }
 
-// ── Dashboard principal de la central ────────────────────────
-function PanelCentral({ email, onLogout }: { email: string; onLogout: () => void }) {
-  const [tab, setTab] = useState<'flota' | 'perfil'>('flota')
-  const [flota, setFlota] = useState<AmbulanciaFlota[]>([
-    { id: '1', placa: 'AMB-001', tipo: 'MEDICALIZADA', conductor: 'Sin asignar', disponible: true },
-    { id: '2', placa: 'AMB-002', tipo: 'BASICA',       conductor: 'Sin asignar', disponible: true },
-  ])
-  const [mostrarFormAmb, setMostrarFormAmb] = useState(false)
-  const [nuevaAmb, setNuevaAmb] = useState({
-    placa: '', tipo: 'BASICA' as AmbulanciaFlota['tipo'], conductor: '',
-  })
+// ── Panel principal ───────────────────────────────────────────
+function PanelConductor({ conductor: initialConductor, onLogout }: { conductor: Conductor; onLogout: () => void }) {
+  const [conductor, setConductor] = useState(initialConductor)
+  const [solicitudes, setSolicitudes] = useState<Solicitud[]>([])
+  const [cargando, setCargando] = useState(true)
+  const [actualizando, setActualizando] = useState<string | null>(null)
+  const [tab, setTab] = useState<'solicitudes' | 'perfil'>('solicitudes')
 
-  const agregarAmbulancia = () => {
-    if (!nuevaAmb.placa) { toast.error('Ingresa la placa'); return }
-    setFlota(prev => [...prev, {
-      id: Date.now().toString(),
-      placa: nuevaAmb.placa.toUpperCase(),
-      tipo: nuevaAmb.tipo,
-      conductor: nuevaAmb.conductor || 'Sin asignar',
-      disponible: true,
-    }])
-    setNuevaAmb({ placa: '', tipo: 'BASICA', conductor: '' })
-    setMostrarFormAmb(false)
-    toast.success('Ambulancia agregada')
+  // Cargar solicitudes pendientes
+  const cargarSolicitudes = useCallback(async () => {
+    setCargando(true)
+    const { data } = await supabase
+      .from('solicitudes_ambulancia')
+      .select('*')
+      .eq('estado', 'PENDIENTE')
+      .order('created_at', { ascending: false })
+      .limit(20)
+    setSolicitudes((data as Solicitud[]) || [])
+    setCargando(false)
+  }, [])
+
+  useEffect(() => { cargarSolicitudes() }, [cargarSolicitudes])
+
+  // Suscripción realtime — nuevas solicitudes llegan automáticamente
+  useEffect(() => {
+    const channel = supabase
+      .channel('solicitudes-nuevas')
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'solicitudes_ambulancia',
+      }, (payload) => {
+        const nueva = payload.new as Solicitud
+        setSolicitudes(prev => [nueva, ...prev])
+        // Vibrar y notificar
+        if (navigator.vibrate) navigator.vibrate([300, 100, 300])
+        toast('🚨 Nueva solicitud de ambulancia', {
+          icon: '🚑',
+          style: { background: '#dc2626', color: '#fff' },
+          duration: 8000,
+        })
+      })
+      .subscribe()
+
+    return () => { supabase.removeChannel(channel) }
+  }, [])
+
+  const aceptar = async (solicitud: Solicitud) => {
+    if (conductor.estado !== 'ACTIVO') {
+      toast.error('Tu cuenta debe estar activa para aceptar solicitudes')
+      return
+    }
+    setActualizando(solicitud.id)
+    try {
+      const { error } = await supabase
+        .from('solicitudes_ambulancia')
+        .update({
+          estado: 'ACEPTADA',
+          conductor_id: conductor.id,
+          aceptada_at: new Date().toISOString(),
+        })
+        .eq('id', solicitud.id)
+        .eq('estado', 'PENDIENTE') // solo si aún está pendiente
+
+      if (error) throw error
+
+      // Marcar conductor como ocupado
+      await supabase
+        .from('conductores_ambulancia')
+        .update({ estado: 'OCUPADO', disponible: false })
+        .eq('id', conductor.id)
+
+      setConductor(prev => ({ ...prev, estado: 'OCUPADO', disponible: false }))
+      toast.success('✅ Solicitud aceptada — Ve a la ubicación del accidente')
+      // Redirigir al detalle
+      window.location.href = `/ambulancia/solicitud/${solicitud.id}`
+    } catch {
+      toast.error('Error al aceptar — intenta de nuevo')
+    } finally {
+      setActualizando(null)
+      cargarSolicitudes()
+    }
   }
 
-  const quitarAmbulancia = (id: string) => {
-    if (!confirm('¿Quitar esta ambulancia de la flota?')) return
-    setFlota(prev => prev.filter(a => a.id !== id))
-    toast.success('Ambulancia eliminada de la flota')
+  const rechazar = async (id: string) => {
+    setSolicitudes(prev => prev.filter(s => s.id !== id))
   }
 
-  const toggleDisponible = (id: string) => {
-    setFlota(prev => prev.map(a => a.id === id ? { ...a, disponible: !a.disponible } : a))
+  const toggleDisponible = async () => {
+    const nuevoEstado = conductor.disponible ? false : true
+    const { error } = await supabase
+      .from('conductores_ambulancia')
+      .update({ disponible: nuevoEstado })
+      .eq('id', conductor.id)
+    if (!error) {
+      setConductor(prev => ({ ...prev, disponible: nuevoEstado }))
+      toast.success(nuevoEstado ? '🟢 Ahora estás disponible' : '🔴 Marcado como no disponible')
+    }
   }
-
-  const disponibles = flota.filter(a => a.disponible).length
 
   return (
     <div className="min-h-screen bg-dark-900">
       {/* Header */}
-      <div className="bg-gradient-to-r from-red-700 to-red-500 py-4 px-4">
+      <div className="bg-gradient-to-r from-red-800 to-red-600 py-4 px-4 sticky top-0 z-10">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
               <Shield className="w-5 h-5 text-white" />
             </div>
             <div>
-              <p className="text-white font-bold">Central de Ambulancias</p>
-              <p className="text-red-200 text-xs">{email}</p>
+              <p className="text-white font-bold text-sm">{conductor.nombres} {conductor.apellidos}</p>
+              <p className="text-red-200 text-xs">{conductor.empresa} · {conductor.placa_ambulancia}</p>
             </div>
           </div>
-          <button onClick={onLogout}
-            className="p-2 bg-white/10 hover:bg-white/20 rounded-xl transition-colors">
-            <LogOut className="w-4 h-4 text-white" />
-          </button>
-        </div>
-
-        {/* Stats */}
-        <div className="max-w-2xl mx-auto flex gap-6 mt-3">
-          {[
-            { label: 'Total flota',   value: flota.length },
-            { label: 'Disponibles',   value: disponibles },
-            { label: 'En servicio',   value: flota.length - disponibles },
-          ].map(s => (
-            <div key={s.label} className="text-center">
-              <p className="text-white font-bold">{s.value}</p>
-              <p className="text-red-200 text-xs">{s.label}</p>
-            </div>
-          ))}
+          <div className="flex items-center gap-2">
+            {/* Toggle disponible */}
+            <button onClick={toggleDisponible}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                conductor.disponible
+                  ? 'bg-accent-500/20 text-accent-300 border border-accent-500/30'
+                  : 'bg-white/10 text-white/50'
+              }`}>
+              {conductor.disponible ? '🟢 Disponible' : '🔴 No disponible'}
+            </button>
+            <button onClick={onLogout} className="p-2 bg-white/10 hover:bg-white/20 rounded-xl transition-colors">
+              <LogOut className="w-4 h-4 text-white" />
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Aviso de solicitudes por WhatsApp */}
-      <div className="max-w-2xl mx-auto px-4 pt-4">
-        <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-xl flex items-center gap-3">
-          <span className="text-2xl">💬</span>
-          <div>
-            <p className="text-green-300 text-sm font-semibold">Solicitudes por WhatsApp</p>
-            <p className="text-white/50 text-xs">
-              Las solicitudes de emergencia llegan directamente a los números <strong className="text-white">3123018786</strong> y <strong className="text-white">3025341789</strong> con todos los datos del accidentado y la ubicación GPS.
+      {/* Estado cuenta */}
+      {!conductor.verificado && (
+        <div className="max-w-2xl mx-auto px-4 pt-4">
+          <div className="p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-xl flex items-center gap-2">
+            <Clock className="w-4 h-4 text-yellow-400 shrink-0" />
+            <p className="text-yellow-300 text-xs font-medium">
+              Tu cuenta está en revisión. MotoSafe la activará pronto.
             </p>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Tabs */}
       <div className="max-w-2xl mx-auto px-4 pt-4">
-        <div className="flex gap-1 bg-dark-700 p-1 rounded-xl mb-5">
-          <button onClick={() => setTab('flota')}
-            className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors ${tab === 'flota' ? 'bg-red-500 text-white' : 'text-white/50 hover:text-white'}`}>
-            🚑 Mi flota ({flota.length})
+        <div className="flex gap-1 bg-dark-700 p-1 rounded-xl mb-4">
+          <button onClick={() => setTab('solicitudes')}
+            className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1 ${
+              tab === 'solicitudes' ? 'bg-red-600 text-white' : 'text-white/50 hover:text-white'
+            }`}>
+            <Bell className="w-3.5 h-3.5" />
+            Solicitudes
+            {solicitudes.length > 0 && (
+              <span className="bg-white text-red-600 text-[10px] font-black px-1.5 py-0.5 rounded-full">
+                {solicitudes.length}
+              </span>
+            )}
           </button>
           <button onClick={() => setTab('perfil')}
-            className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors ${tab === 'perfil' ? 'bg-red-500 text-white' : 'text-white/50 hover:text-white'}`}>
-            🏥 Perfil de la central
+            className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1 ${
+              tab === 'perfil' ? 'bg-red-600 text-white' : 'text-white/50 hover:text-white'
+            }`}>
+            <User className="w-3.5 h-3.5" /> Mi perfil
           </button>
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto px-4 pb-8 space-y-4">
+      <div className="max-w-2xl mx-auto px-4 pb-8 space-y-3">
 
-        {/* ── TAB: FLOTA ── */}
-        {tab === 'flota' && (
+        {/* ── SOLICITUDES ── */}
+        {tab === 'solicitudes' && (
           <>
             <div className="flex items-center justify-between">
-              <h2 className="text-white font-bold">Ambulancias registradas</h2>
-              <button onClick={() => setMostrarFormAmb(true)}
-                className="flex items-center gap-1.5 btn-primary text-sm py-2 px-4">
-                <Plus className="w-4 h-4" /> Agregar
+              <p className="text-white/40 text-xs">{solicitudes.length} solicitudes pendientes</p>
+              <button onClick={cargarSolicitudes} className="p-1.5 text-white/40 hover:text-white">
+                <RefreshCw className={`w-3.5 h-3.5 ${cargando ? 'animate-spin' : ''}`} />
               </button>
             </div>
 
-            {/* Formulario nueva ambulancia */}
-            {mostrarFormAmb && (
-              <div className="card border border-red-500/20 space-y-3">
-                <h3 className="text-white font-semibold text-sm">Nueva ambulancia</h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="input-label">Placa *</label>
-                    <input value={nuevaAmb.placa}
-                      onChange={e => setNuevaAmb(p => ({ ...p, placa: e.target.value.toUpperCase() }))}
-                      className="input-field uppercase" placeholder="AMB-003" />
-                  </div>
-                  <div>
-                    <label className="input-label">Conductor</label>
-                    <input value={nuevaAmb.conductor}
-                      onChange={e => setNuevaAmb(p => ({ ...p, conductor: e.target.value }))}
-                      className="input-field" placeholder="Nombre del conductor" />
-                  </div>
-                </div>
-                <div>
-                  <label className="input-label">Tipo de ambulancia</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {TIPOS_AMB.map(t => (
-                      <button key={t.valor} onClick={() => setNuevaAmb(p => ({ ...p, tipo: t.valor as any }))}
-                        className={`p-2.5 rounded-xl border text-sm text-left transition-all ${
-                          nuevaAmb.tipo === t.valor
-                            ? 'border-red-500 bg-red-500/20 text-white'
-                            : 'border-white/10 bg-dark-700 text-white/60'
-                        }`}>
-                        {t.emoji} {t.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex gap-2 justify-end">
-                  <button onClick={() => setMostrarFormAmb(false)} className="btn-secondary text-sm py-2">Cancelar</button>
-                  <button onClick={agregarAmbulancia} className="btn-primary text-sm py-2 px-5">Agregar</button>
-                </div>
-              </div>
-            )}
-
-            {/* Lista de ambulancias */}
-            {flota.length === 0 ? (
-              <div className="card border border-white/10 text-center py-10">
-                <span className="text-4xl block mb-3">🚑</span>
-                <p className="text-white/40">No hay ambulancias registradas</p>
-                <p className="text-white/20 text-sm mt-1">Agrega las ambulancias de tu flota</p>
+            {cargando ? (
+              <div className="space-y-3">{[1,2].map(i => <div key={i} className="skeleton h-36 rounded-2xl" />)}</div>
+            ) : solicitudes.length === 0 ? (
+              <div className="card border border-white/10 text-center py-12">
+                <div className="text-4xl mb-3">🚑</div>
+                <p className="text-white/40">No hay solicitudes pendientes</p>
+                <p className="text-white/20 text-xs mt-1">Cuando llegue una solicitud aparecerá aquí automáticamente</p>
               </div>
             ) : (
-              flota.map(amb => (
-                <div key={amb.id} className="card border border-white/10">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl ${amb.disponible ? 'bg-green-500/20' : 'bg-red-500/20'}`}>
-                      {TIPOS_AMB.find(t => t.valor === amb.tipo)?.emoji || '🚑'}
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="text-white font-bold tracking-widest">{amb.placa}</p>
-                        <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
-                          amb.disponible ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'
-                        }`}>
-                          {amb.disponible ? 'Disponible' : 'En servicio'}
-                        </span>
+              solicitudes.map(sol => (
+                <div key={sol.id}
+                  className="card border border-red-500/40 bg-red-500/5 space-y-3 animate-fade-in"
+                  style={{ boxShadow: '0 0 20px rgba(220,38,38,0.15)' }}>
+                  {/* Header solicitud */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-2xl animate-pulse">🚨</span>
+                      <div>
+                        <p className="text-white font-bold text-sm">Solicitud de ambulancia</p>
+                        <p className="text-white/40 text-xs">{tiempoTranscurrido(sol.created_at)}</p>
                       </div>
-                      <p className="text-white/40 text-xs">{TIPOS_AMB.find(t => t.valor === amb.tipo)?.label} · {amb.conductor}</p>
                     </div>
-                    <div className="flex gap-2">
-                      <button onClick={() => toggleDisponible(amb.id)}
-                        className="p-2 bg-dark-700 hover:bg-dark-600 border border-white/10 rounded-lg transition-colors"
-                        title={amb.disponible ? 'Marcar en servicio' : 'Marcar disponible'}>
-                        <CheckCircle className={`w-4 h-4 ${amb.disponible ? 'text-green-400' : 'text-white/30'}`} />
-                      </button>
-                      <button onClick={() => quitarAmbulancia(amb.id)}
-                        className="p-2 bg-dark-700 hover:bg-red-500/10 border border-white/10 hover:border-red-500/30 rounded-lg transition-colors">
-                        <Trash2 className="w-4 h-4 text-white/30 hover:text-red-400" />
-                      </button>
-                    </div>
+                    <span className="text-[10px] px-2 py-1 bg-red-500/20 text-red-300 rounded-full font-medium">URGENTE</span>
+                  </div>
+
+                  {/* Datos accidentado */}
+                  <div className="p-3 bg-dark-800 rounded-xl space-y-1.5">
+                    <p className="text-white font-semibold text-sm">
+                      👤 {sol.accidentado_nombres} {sol.accidentado_apellidos}
+                    </p>
+                    {sol.accidentado_placa && <p className="text-white/60 text-xs">🏍️ Placa: <span className="font-bold text-accent-300">{sol.accidentado_placa}</span></p>}
+                    {sol.accidentado_sangre && <p className="text-red-300 text-xs font-semibold">🩸 Sangre: {sol.accidentado_sangre}</p>}
+                    {sol.accidentado_eps && <p className="text-white/50 text-xs">🏥 EPS: {sol.accidentado_eps}</p>}
+                    {sol.accidentado_alergias && <p className="text-yellow-300 text-xs">⚠️ Alergias: {sol.accidentado_alergias}</p>}
+                  </div>
+
+                  {/* Ubicación */}
+                  {sol.lat && sol.lng && (
+                    <a href={`https://www.google.com/maps?q=${sol.lat},${sol.lng}`}
+                      target="_blank" rel="noopener noreferrer"
+                      className="flex items-center gap-2 p-3 bg-blue-500/10 border border-blue-500/20 rounded-xl">
+                      <MapPin className="w-4 h-4 text-blue-400 shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-blue-300 text-xs font-semibold">Ver ubicación en Google Maps →</p>
+                        <p className="text-white/30 text-[10px] font-mono">{sol.lat.toFixed(5)}, {sol.lng.toFixed(5)}</p>
+                      </div>
+                    </a>
+                  )}
+
+                  {/* Foto si existe */}
+                  {sol.foto_url && (
+                    <a href={sol.foto_url} target="_blank" rel="noopener noreferrer">
+                      <img src={sol.foto_url} alt="Foto accidente" className="w-full h-32 object-cover rounded-xl" />
+                    </a>
+                  )}
+
+                  {/* Acciones */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => rechazar(sol.id)}
+                      className="flex items-center justify-center gap-1.5 py-2.5 bg-white/5 hover:bg-white/10 text-white/50 font-medium rounded-xl text-sm transition-colors">
+                      <XCircle className="w-4 h-4" /> Ignorar
+                    </button>
+                    <button
+                      onClick={() => aceptar(sol)}
+                      disabled={actualizando === sol.id || !conductor.disponible}
+                      className="flex items-center justify-center gap-1.5 py-2.5 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-bold rounded-xl text-sm transition-colors">
+                      {actualizando === sol.id
+                        ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Aceptando…</>
+                        : <><CheckCircle className="w-4 h-4" /> Aceptar</>}
+                    </button>
                   </div>
                 </div>
               ))
@@ -298,47 +382,33 @@ function PanelCentral({ email, onLogout }: { email: string; onLogout: () => void
           </>
         )}
 
-        {/* ── TAB: PERFIL ── */}
+        {/* ── PERFIL ── */}
         {tab === 'perfil' && (
           <div className="space-y-4">
-            <div className="card border border-white/10">
-              <p className="text-white/40 text-xs uppercase mb-3">Información de la central</p>
-              <div className="space-y-3">
-                {[
-                  { label: 'Correo de acceso', value: email },
-                  { label: 'Solicitudes recibidas por', value: 'WhatsApp: 3123018786 · 3025341789' },
-                  { label: 'Estado', value: 'Activa y verificada' },
-                ].map(item => (
-                  <div key={item.label} className="flex justify-between py-2 border-b border-white/5 last:border-0">
-                    <span className="text-white/40 text-sm">{item.label}</span>
-                    <span className="text-white text-sm font-medium text-right max-w-[60%]">{item.value}</span>
-                  </div>
-                ))}
-              </div>
+            <div className="card border border-white/10 space-y-3">
+              {[
+                { label: 'Nombre', value: `${conductor.nombres} ${conductor.apellidos}` },
+                { label: 'Empresa', value: conductor.empresa },
+                { label: 'Placa', value: conductor.placa_ambulancia },
+                { label: 'Tipo', value: conductor.tipo_ambulancia },
+                { label: 'Ciudad', value: conductor.ciudad || '—' },
+                { label: 'Estado cuenta', value: conductor.estado },
+                { label: 'Verificado', value: conductor.verificado ? '✅ Sí' : '⏳ Pendiente' },
+              ].map(item => (
+                <div key={item.label} className="flex justify-between py-2 border-b border-white/5 last:border-0">
+                  <span className="text-white/40 text-sm">{item.label}</span>
+                  <span className="text-white text-sm font-medium">{item.value}</span>
+                </div>
+              ))}
             </div>
 
-            <div className="card border border-green-500/20 bg-green-500/5">
-              <p className="text-green-300 text-sm font-semibold flex items-center gap-2 mb-1">
-                <CheckCircle className="w-4 h-4" /> Central verificada por MotoSafe
-              </p>
-              <p className="text-white/40 text-xs">Tu habilitación legal fue validada. Puedes recibir solicitudes de emergencia.</p>
-            </div>
-
-            <div className="card border border-white/10">
-              <p className="text-white font-semibold mb-2 text-sm">¿Cómo funcionan las solicitudes?</p>
-              <div className="space-y-2">
-                {[
-                  'Un motociclista escanea un QR en un accidente',
-                  'Presiona el botón 🚑 Solicitar Ambulancia',
-                  'El sistema envía automáticamente un WhatsApp a tu central con la ubicación GPS y datos médicos del accidentado',
-                  'Tu central gestiona internamente el despacho de la ambulancia más cercana',
-                ].map((paso, i) => (
-                  <div key={i} className="flex items-start gap-2.5">
-                    <div className="w-5 h-5 bg-red-500/20 text-red-300 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">{i+1}</div>
-                    <p className="text-white/60 text-sm">{paso}</p>
-                  </div>
-                ))}
-              </div>
+            <div className="p-4 bg-primary-500/10 border border-primary-500/20 rounded-xl">
+              <p className="text-primary-300 text-sm font-semibold mb-1">💚 Plan mensual: $10.000 COP</p>
+              <p className="text-white/40 text-xs">Paga tu mensualidad para mantenerte activo en la plataforma.</p>
+              <a href="https://checkout.nequi.wompi.co/l/SuMFs4" target="_blank" rel="noopener noreferrer"
+                className="mt-3 w-full flex items-center justify-center gap-2 py-2.5 bg-[#00C562] hover:bg-[#00b358] text-white font-bold rounded-xl text-sm transition-colors">
+                💚 Pagar con Nequi
+              </a>
             </div>
           </div>
         )}
@@ -347,13 +417,14 @@ function PanelCentral({ email, onLogout }: { email: string; onLogout: () => void
   )
 }
 
-// ── Componente raíz ───────────────────────────────────────────
 export default function DashboardCentral() {
-  const [emailLogueado, setEmailLogueado] = useState<string | null>(null)
+  const [conductor, setConductor] = useState<Conductor | null>(null)
 
-  if (!emailLogueado) {
-    return <LoginCentral onLogin={setEmailLogueado} />
+  const handleLogout = async () => {
+    await supabase.auth.signOut()
+    setConductor(null)
   }
 
-  return <PanelCentral email={emailLogueado} onLogout={() => setEmailLogueado(null)} />
+  if (!conductor) return <LoginCentral onLogin={setConductor} />
+  return <PanelConductor conductor={conductor} onLogout={handleLogout} />
 }
