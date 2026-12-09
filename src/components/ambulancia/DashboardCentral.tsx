@@ -87,7 +87,7 @@ function LoginCentral({ onLogin }: { onLogin: (conductor: Conductor) => void }) 
   return (
     <div className="min-h-screen relative flex items-center justify-center p-4"
       style={{
-        backgroundImage: 'url(/Ambulancia.urgencias.png)',
+        backgroundImage: 'url(/Ambulancia.urgencias.png.png)',
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}>
@@ -239,7 +239,7 @@ function PanelConductor({ conductor: initialConductor, onLogout }: { conductor: 
 
   return (
     <div className="min-h-screen relative"
-      style={{ backgroundImage: 'url(/Ambulancia.urgencias.png)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      style={{ backgroundImage: 'url(/Ambulancia.urgencias.png.png)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
       <div className="absolute inset-0 bg-black/70" />
       {/* Header */}
       <div className="bg-gradient-to-r from-red-900/90 to-red-700/90 py-4 px-4 sticky top-0 z-10 backdrop-blur-sm relative">

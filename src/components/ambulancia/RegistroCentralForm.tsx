@@ -83,7 +83,7 @@ export default function RegistroCentralForm() {
 
   if (enviado) return (
     <div className="min-h-screen relative flex items-center justify-center p-4"
-      style={{ backgroundImage: 'url(/Ambulancia.urgencias.png)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      style={{ backgroundImage: 'url(/Ambulancia.urgencias.png.png)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
       <div className="absolute inset-0 bg-black/65" />
       <div className="max-w-md w-full text-center space-y-5 relative z-10">
         <div className="w-20 h-20 bg-accent-500/20 rounded-full flex items-center justify-center mx-auto">
@@ -116,7 +116,7 @@ export default function RegistroCentralForm() {
 
   return (
     <div className="min-h-screen relative"
-      style={{ backgroundImage: 'url(/Ambulancia.urgencias.png)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      style={{ backgroundImage: 'url(/Ambulancia.urgencias.png.png)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
       <div className="absolute inset-0 bg-black/65" />
       <div className="relative z-10">
       {/* Header */}
