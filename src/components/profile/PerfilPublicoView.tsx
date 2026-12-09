@@ -63,6 +63,32 @@ export default function PerfilPublicoView({ perfil, userId }: Props) {
       )
     })
 
+  // ── Crear solicitud en Supabase y notificar ambulancias ─────────
+  const crearSolicitudAmbulancia = async (fotoUrl: string = '') => {
+    const loc = ubicacion || await solicitarUbicacion()
+
+    const { data: nuevaSolicitud, error } = await supabase
+      .from('solicitudes_ambulancia')
+      .insert({
+        accidentado_nombres:   perfil.nombres,
+        accidentado_apellidos: perfil.apellidos,
+        accidentado_placa:     perfil.moto?.placa || null,
+        accidentado_sangre:    perfil.infoMedica?.grupoSanguineo || null,
+        accidentado_eps:       perfil.infoMedica?.eps || null,
+        accidentado_alergias:  perfil.infoMedica?.alergias || null,
+        lat:        loc?.lat || null,
+        lng:        loc?.lng || null,
+        maps_url:   loc ? `https://www.google.com/maps?q=${loc.lat},${loc.lng}` : null,
+        foto_url:   fotoUrl || null,
+        estado:     'PENDIENTE',
+      })
+      .select('id')
+      .single()
+
+    if (error) throw error
+    return nuevaSolicitud.id as string
+  }
+
   // ── Maneja la foto seleccionada ──────────────────────────────
   const handleFoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -70,7 +96,6 @@ export default function PerfilPublicoView({ perfil, userId }: Props) {
     setFotoFile(file)
     setPasoAmb('enviando')
 
-    // Mostrar preview
     const reader = new FileReader()
     reader.onload = () => setFotoPreview(reader.result as string)
     reader.readAsDataURL(file)
@@ -88,96 +113,46 @@ export default function PerfilPublicoView({ perfil, userId }: Props) {
           .getPublicUrl(nombre)
         fotoUrl = urlData.publicUrl
       }
-    } catch { /* si falla igual se envía sin foto */ }
+    } catch { /* si falla la foto igual se envía */ }
 
-    // Construir mensaje con el link real de la foto
-    const loc = ubicacion
-    const motociclista = `${perfil.nombres} ${perfil.apellidos}`
-    const placa = perfil.moto?.placa ?? ''
-    let msg = `🚑 *SOLICITUD DE AMBULANCIA - MOTOSAFE* 🚑\n`
-    msg += `━━━━━━━━━━━━━━━━━━━━━━\n\n`
-    msg += `👤 *Accidentado:* ${motociclista}\n`
-    if (placa) msg += `🏍️ *Placa:* ${placa}\n`
-    if (perfil.infoMedica?.grupoSanguineo) msg += `🩸 *Sangre:* ${perfil.infoMedica.grupoSanguineo}\n`
-    if (perfil.infoMedica?.eps) msg += `🏥 *EPS:* ${perfil.infoMedica.eps}\n`
-    if (perfil.infoMedica?.alergias) msg += `⚠️ *Alergias:* ${perfil.infoMedica.alergias}\n`
-    if (perfil.infoMedica?.condicionesMedicas) msg += `📋 *Condiciones:* ${perfil.infoMedica.condicionesMedicas}\n`
-    msg += `\n`
-    if (loc) msg += `📍 *_UBICACIÓN GPS_ 👇*\nhttps://www.google.com/maps?q=${loc.lat},${loc.lng}\n`
-    else if (ubicacionManual) msg += `📍 *_LUGAR:_* ${ubicacionManual}\n`
-    if (fotoUrl) msg += `\n📸 *_FOTO DEL ACCIDENTE_ 👇*\n${fotoUrl}\n`
-    msg += `\n━━━━━━━━━━━━━━━━━━━━━━\n`
-    msg += `_MotoSafe · ${new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota' })}_`
-
-    setConfirmacion('✓ Solicitud enviada a la central de ambulancias')
-    setPasoAmb('enviado')
-
-    // Usar protocolo nativo whatsapp:// para abrir directo la app
-    const encoded = encodeURIComponent(msg)
-    const numero = '573025341789'
-    // Intentar abrir con protocolo nativo primero, luego wa.me como fallback
-    window.location.href = `whatsapp://send?phone=${numero}&text=${encoded}`
-    setTimeout(() => {
-      window.location.href = `https://wa.me/${numero}?text=${encoded}`
-    }, 2000)
+    // Mostrar preview para confirmar envío
+    setPasoAmb('foto')
   }
 
-  const abrirWhatsAppAmbulancia = () => {
-    const loc = ubicacion
-    const motociclista = `${perfil.nombres} ${perfil.apellidos}`
-    const placa = perfil.moto?.placa ?? ''
-    let msg = `🚑 *SOLICITUD DE AMBULANCIA - MOTOSAFE*\n\n`
-    msg += `👤 *Accidentado:* ${motociclista}\n`
-    if (placa) msg += `🏍️ *Placa:* ${placa}\n`
-    if (perfil.infoMedica?.grupoSanguineo) msg += `🩸 *Sangre:* ${perfil.infoMedica.grupoSanguineo}\n`
-    if (perfil.infoMedica?.eps) msg += `🏥 *EPS:* ${perfil.infoMedica.eps}\n`
-    if (perfil.infoMedica?.alergias) msg += `⚠️ *Alergias:* ${perfil.infoMedica.alergias}\n`
-    if (perfil.infoMedica?.condicionesMedicas) msg += `📋 *Condiciones:* ${perfil.infoMedica.condicionesMedicas}\n`
-    if (loc) msg += `📍 *Ubicación GPS:* https://www.google.com/maps?q=${loc.lat},${loc.lng}\n`
-    else if (ubicacionManual) msg += `📍 *Lugar:* ${ubicacionManual}\n`
-    if (fotoPreview) msg += `📸 *Foto adjunta en la solicitud*\n`
-    msg += `\n_MotoSafe · ${new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota' })}_`
-    window.location.href = `https://wa.me/573025341789?text=${encodeURIComponent(msg)}`
-    setConfirmacion('✓ Solicitud enviada a la central de ambulancias')
-    setPasoAmb('enviado')
+  const abrirWhatsAppAmbulancia = async () => {
+    setPasoAmb('enviando')
+    try {
+      const fotoUrl = fotoPreview ? '' : '' // la foto ya está subida en handleFoto
+      await crearSolicitudAmbulancia(fotoPreview || '')
+      setConfirmacion('✓ Solicitud enviada — las ambulancias cercanas fueron notificadas')
+      setPasoAmb('enviado')
+      toast.success('🚑 Solicitud enviada a ambulancias cercanas')
+    } catch {
+      toast.error('Error al enviar la solicitud')
+      setPasoAmb('foto')
+    }
   }
 
   const enviarSolicitudAmbulanciaConFoto = async (foto: File) => {
     setPasoAmb('enviando')
     toast.loading('Enviando solicitud...', { id: 'amb' })
-
-    let loc = ubicacion
-    if (!loc) loc = await solicitarUbicacion()
-
-    let fotoUrl = ''
     try {
+      let fotoUrl = ''
       const nombre = `accidente-${Date.now()}.${foto.name.split('.').pop()}`
       const { data, error } = await supabase.storage.from('fotos-accidentes').upload(nombre, foto, { upsert: true })
       if (!error && data) {
         const { data: urlData } = supabase.storage.from('fotos-accidentes').getPublicUrl(nombre)
         fotoUrl = urlData.publicUrl
       }
-    } catch { /* si falla la foto igual se envía */ }
-
-    const motociclista = `${perfil.nombres} ${perfil.apellidos}`
-    const placa = perfil.moto?.placa ?? ''
-    let msg = `🚑 *SOLICITUD DE AMBULANCIA - MOTOSAFE*\n\n`
-    msg += `👤 *Accidentado:* ${motociclista}\n`
-    if (placa) msg += `🏍️ *Placa:* ${placa}\n`
-    if (perfil.infoMedica?.grupoSanguineo) msg += `🩸 *Sangre:* ${perfil.infoMedica.grupoSanguineo}\n`
-    if (perfil.infoMedica?.eps) msg += `🏥 *EPS:* ${perfil.infoMedica.eps}\n`
-    if (perfil.infoMedica?.alergias) msg += `⚠️ *Alergias:* ${perfil.infoMedica.alergias}\n`
-    if (perfil.infoMedica?.condicionesMedicas) msg += `📋 *Condiciones:* ${perfil.infoMedica.condicionesMedicas}\n`
-    if (loc) msg += `📍 *Ubicación GPS:* https://www.google.com/maps?q=${loc.lat},${loc.lng}\n`
-    else if (ubicacionManual) msg += `📍 *Lugar:* ${ubicacionManual}\n`
-    if (fotoUrl) msg += `📸 *Foto del accidente:* ${fotoUrl}\n`
-    msg += `\n_MotoSafe · ${new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota' })}_`
-
-    const encoded = encodeURIComponent(msg)
-    toast.dismiss('amb')
-    window.open(`https://wa.me/573025341789?text=${encoded}`, '_blank')
-    setPasoAmb('enviado')
-    setConfirmacion('✓ Solicitud enviada a la central de ambulancias')
+      await crearSolicitudAmbulancia(fotoUrl)
+      toast.dismiss('amb')
+      setPasoAmb('enviado')
+      setConfirmacion('✓ Solicitud enviada — las ambulancias cercanas fueron notificadas')
+    } catch {
+      toast.dismiss('amb')
+      toast.error('Error al enviar la solicitud')
+      setPasoAmb('foto')
+    }
   }
 
   // ── Acciones de los iconos de emergencia ─────────────────────
@@ -309,7 +284,7 @@ export default function PerfilPublicoView({ perfil, userId }: Props) {
                         onClick={abrirWhatsAppAmbulancia}
                         className="w-full py-4 bg-green-600 hover:bg-green-500 active:scale-95 text-white font-black text-lg rounded-2xl transition-all flex items-center justify-center gap-2"
                       >
-                        📲 ENVIAR SOLICITUD A LA CENTRAL
+                        📲 ENVIAR SOLICITUD A AMBULANCIAS
                       </button>
                       <button onClick={() => { setFotoFile(null); setFotoPreview(null) }}
                         className="w-full py-2 text-white/40 text-xs">Cambiar foto</button>
