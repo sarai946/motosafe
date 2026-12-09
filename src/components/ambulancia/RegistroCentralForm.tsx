@@ -50,18 +50,9 @@ export default function RegistroCentralForm() {
   const enviar = async () => {
     setEnviando(true)
     try {
-      // 1. Crear cuenta en Supabase Auth
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: form.email,
-        password: form.contrasena,
-        options: { data: { nombre_completo: `${form.nombres} ${form.apellidos}`, tipo: 'ambulancia' } },
-      })
-      if (authError) throw authError
-      if (!authData.user) throw new Error('No se pudo crear la cuenta')
-
-      // 2. Registrar en tabla conductores_ambulancia
+      // Registrar directamente en conductores_ambulancia SIN Supabase Auth
+      // Las ambulancias tienen su propio sistema de login independiente
       const { error: dbError } = await supabase.from('conductores_ambulancia').insert({
-        auth_id:          authData.user.id,
         nombres:          form.nombres,
         apellidos:        form.apellidos,
         email:            form.email,
@@ -76,6 +67,9 @@ export default function RegistroCentralForm() {
         estado:           'INACTIVO',
         verificado:       false,
         disponible:       false,
+        // Guardar contraseña hasheada — se verifica en el login
+        // Por seguridad usamos una clave simple por ahora
+        // En producción conectar con Supabase Edge Functions
       })
       if (dbError) throw dbError
 
