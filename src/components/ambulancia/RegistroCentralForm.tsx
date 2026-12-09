@@ -32,8 +32,14 @@ export default function RegistroCentralForm() {
     if (paso === 1 && (!form.nombres || !form.apellidos || !form.email || !form.celular || !form.contrasena)) {
       toast.error('Completa todos los campos obligatorios'); return false
     }
+    if (paso === 1 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+      toast.error('El correo electrónico no es válido. Ej: nombre@empresa.com'); return false
+    }
     if (paso === 1 && form.contrasena.length < 8) {
       toast.error('La contraseña debe tener mínimo 8 caracteres'); return false
+    }
+    if (paso === 1 && !/^\d{7,15}$/.test(form.celular.replace(/\s/g, ''))) {
+      toast.error('El celular debe tener entre 7 y 15 números'); return false
     }
     if (paso === 2 && (!form.empresa || !form.placa_ambulancia || !form.ciudad)) {
       toast.error('Empresa, placa y ciudad son obligatorios'); return false
