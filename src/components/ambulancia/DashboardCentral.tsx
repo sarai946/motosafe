@@ -22,6 +22,7 @@ interface Conductor {
   verificado: boolean
   disponible: boolean
   auth_id: string
+  email: string
 }
 
 interface Solicitud {
