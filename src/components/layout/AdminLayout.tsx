@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import {
   Shield, Users, CreditCard, AlertTriangle, Map,
   FileText, LogOut, Menu, X, ChevronRight,
-  Ambulance, Settings, Zap, QrCode
+  Ambulance, Settings, Zap, QrCode, MessageCircle
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { cerrarSesion } from '@/lib/auth'
@@ -22,6 +22,7 @@ const adminNav = [
   { href: '/admin/establecimientos', label: 'Establecimientos', icono: Map },
   { href: '/admin/reportes',     label: 'Reportes',            icono: FileText },
   { href: '/admin/sos',          label: 'Burbuja SOS',         icono: Zap },
+  { href: '/admin/chat',         label: 'Control de chat',     icono: MessageCircle },
 ]
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

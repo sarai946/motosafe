@@ -4,8 +4,9 @@ import Link from 'next/link'
 import {
   Shield, Mail, Lock, Eye, EyeOff, LogOut,
   MapPin, Phone, CheckCircle, XCircle,
-  Clock, RefreshCw, Bell, User
+  Clock, RefreshCw, Bell, User, MessageCircle
 } from 'lucide-react'
+import ChatBurbuja from '@/components/ui/ChatBurbuja'
 import toast from 'react-hot-toast'
 import { supabase } from '@/lib/supabase'
 
@@ -427,6 +428,16 @@ function PanelConductor({ conductor: initialConductor, onLogout }: { conductor: 
           </div>
         )}
       </div>
+
+      {/* Chat burbuja ambulancias */}
+      <ChatBurbuja
+        canal="ambulancias"
+        autorId={conductor.email || conductor.id}
+        autorNombre={`${conductor.nombres} ${conductor.apellidos}`}
+        autorTipo="ambulancia"
+        colorBurbuja="bg-red-600"
+        posicion="derecha"
+      />
     </div>
   )
 }

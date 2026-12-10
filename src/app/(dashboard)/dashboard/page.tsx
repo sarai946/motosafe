@@ -9,6 +9,7 @@ import type { MotocyclistProfile, Motocicleta, ContactoEmergencia } from '@/type
 import SOSButton from '@/components/ui/SOSButton'
 import PerfilSetupModal from '@/components/ui/PerfilSetupModal'
 import NotificacionesPermiso from '@/components/ui/NotificacionesPermiso'
+import ChatBurbuja from '@/components/ui/ChatBurbuja'
 import PlanesModal from '@/components/ui/PlanesModal'
 import { supabase } from '@/lib/supabase'
 
@@ -118,6 +119,17 @@ export default function DashboardPage() {
       )}
       <SOSButton userId={user?.uid} />
       <NotificacionesPermiso />
+      {/* Chat comunal motociclistas — burbuja derecha */}
+      {!esAdmin && user && (
+        <ChatBurbuja
+          canal="motociclistas"
+          autorId={user.uid}
+          autorNombre={perfil?.nombres || user.displayName || 'Motociclista'}
+          autorTipo="motociclista"
+          colorBurbuja="bg-primary-600"
+          posicion="derecha"
+        />
+      )}
       <div className="p-4 md:p-6 space-y-6 max-w-4xl">
         {/* Tarjeta de bienvenida */}
         <div className="bg-hero-gradient rounded-2xl p-6 relative overflow-hidden">
