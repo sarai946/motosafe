@@ -1,6 +1,6 @@
 'use client'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { MessageCircle, X, Send, Loader2, Mic, MicOff, Play, Pause } from 'lucide-react'
+import { MessageCircle, X, Send, Loader2, Mic, Play, Pause, MapPin } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import toast from 'react-hot-toast'
 
@@ -12,7 +12,9 @@ interface Mensaje {
   autor_tipo: string
   mensaje: string
   audio_url: string | null
-  tipo_mensaje: 'texto' | 'audio'
+  tipo_mensaje: 'texto' | 'audio' | 'ubicacion'
+  ubicacion_lat: number | null
+  ubicacion_lng: number | null
   created_at: string
 }
 
@@ -134,12 +136,38 @@ export default function ChatBurbuja({
         canal, autor_id: autorId, autor_nombre: autorNombre,
         autor_tipo: autorTipo, mensaje: texto.trim(),
         tipo_mensaje: 'texto', audio_url: null,
+        ubicacion_lat: null, ubicacion_lng: null,
       })
       if (error) throw error
       setTexto('')
       inputRef.current?.focus()
     } catch { toast.error('Error al enviar mensaje') }
     finally { setEnviando(false) }
+  }
+
+  // ── Enviar ubicación ──────────────────────────────────────────
+  const enviarUbicacion = () => {
+    if (!navigator.geolocation) { toast.error('GPS no disponible'); return }
+    setEnviando(true)
+    navigator.geolocation.getCurrentPosition(
+      async pos => {
+        try {
+          const { lat, longitude: lng } = { lat: pos.coords.latitude, longitude: pos.coords.longitude }
+          const { error } = await supabase.from('mensajes_chat').insert({
+            canal, autor_id: autorId, autor_nombre: autorNombre,
+            autor_tipo: autorTipo,
+            mensaje: `📍 Ubicación compartida`,
+            tipo_mensaje: 'ubicacion', audio_url: null,
+            ubicacion_lat: lat, ubicacion_lng: lng,
+          })
+          if (error) throw error
+          toast.success('Ubicación enviada')
+        } catch { toast.error('Error al enviar ubicación') }
+        finally { setEnviando(false) }
+      },
+      () => { toast.error('No se pudo obtener el GPS'); setEnviando(false) },
+      { enableHighAccuracy: true, timeout: 8000 }
+    )
   }
 
   // ── Iniciar grabación ─────────────────────────────────────────
@@ -254,6 +282,20 @@ export default function ChatBurbuja({
                     }`}>
                       {msg.tipo_mensaje === 'audio' && msg.audio_url
                         ? <AudioPlayer url={msg.audio_url} esMio={esMio} color={colorBurbuja} />
+                        : msg.tipo_mensaje === 'ubicacion' && msg.ubicacion_lat && msg.ubicacion_lng
+                        ? (
+                          <a href={`https://www.google.com/maps?q=${msg.ubicacion_lat},${msg.ubicacion_lng}`}
+                            target="_blank" rel="noopener noreferrer"
+                            className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                            <div className="w-8 h-8 bg-white/20 rounded-xl flex items-center justify-center shrink-0">
+                              <MapPin className="w-4 h-4 text-white" />
+                            </div>
+                            <div>
+                              <p className="text-white font-semibold text-xs">📍 Ubicación</p>
+                              <p className="text-white/70 text-[10px]">Toca para abrir en Maps →</p>
+                            </div>
+                          </a>
+                        )
                         : msg.mensaje
                       }
                     </div>
@@ -296,9 +338,16 @@ export default function ChatBurbuja({
                   maxLength={300}
                   className="flex-1 bg-dark-700 border border-white/10 rounded-xl px-3 py-2 text-white text-sm placeholder:text-white/30 outline-none focus:border-white/30"
                 />
+                {/* Botón ubicación */}
+                <button onClick={enviarUbicacion} disabled={enviando}
+                  className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/50 hover:text-green-400 transition-colors"
+                  title="Enviar mi ubicación">
+                  <MapPin className="w-4 h-4" />
+                </button>
                 {/* Botón micro */}
                 <button onClick={iniciarGrabacion}
-                  className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-colors">
+                  className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-colors"
+                  title="Grabar audio">
                   <Mic className="w-4 h-4" />
                 </button>
                 {/* Botón enviar */}
