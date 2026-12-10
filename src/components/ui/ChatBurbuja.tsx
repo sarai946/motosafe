@@ -174,7 +174,15 @@ export default function ChatBurbuja({
   const iniciarGrabacion = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const mr = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' })
+      // Detectar formato compatible — Safari/iOS usa mp4, Chrome/Android usa webm
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/mp4')
+        ? 'audio/mp4'
+        : ''
+      const mr = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream)
       chunksRef.current = []
       mr.ondataavailable = e => { if (e.data.size > 0) chunksRef.current.push(e.data) }
       mr.start(100)
@@ -195,16 +203,17 @@ export default function ChatBurbuja({
       setGrabando(false)
       setSegundos(0)
 
-      const blob = new Blob(chunksRef.current, { type: 'audio/webm' })
-      if (blob.size < 1000) { toast.error('Audio muy corto'); return }
+      const mimeType = mediaRecorderRef.current?.mimeType || 'audio/webm'
+      const extension = mimeType.includes('mp4') ? 'mp4' : 'webm'
+      const blob = new Blob(chunksRef.current, { type: mimeType })
+      if (blob.size < 500) { toast.error('Audio muy corto'); return }
 
       setEnviando(true)
       try {
-        // Subir audio a Supabase Storage
-        const nombre = `chat-audio-${Date.now()}.webm`
+        const nombre = `chat-audio-${Date.now()}.${extension}`
         const { data, error: upErr } = await supabase.storage
           .from('chat-audios')
-          .upload(nombre, blob, { contentType: 'audio/webm', upsert: true })
+          .upload(nombre, blob, { contentType: mimeType, upsert: true })
 
         if (upErr) throw upErr
 
@@ -215,13 +224,14 @@ export default function ChatBurbuja({
           canal, autor_id: autorId, autor_nombre: autorNombre,
           autor_tipo: autorTipo, mensaje: '🎤 Mensaje de voz',
           tipo_mensaje: 'audio', audio_url: audioUrl,
+          ubicacion_lat: null, ubicacion_lng: null,
         })
         if (error) throw error
         toast.success('Audio enviado')
-      } catch { toast.error('Error al enviar audio') }
-      finally { setEnviando(false) }
+      } catch (e: any) {
+        toast.error('Error al enviar audio: ' + (e?.message || ''))
+      } finally { setEnviando(false) }
 
-      // Liberar micrófono
       mediaRecorderRef.current?.stream.getTracks().forEach(t => t.stop())
     }
     mediaRecorderRef.current.stop()
