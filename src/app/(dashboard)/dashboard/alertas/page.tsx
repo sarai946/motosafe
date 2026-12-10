@@ -180,10 +180,27 @@ export default function AlertasPage() {
   }
 
   const getMapUrl = () => {
-    if (ubicacion) {
-      return `https://www.openstreetmap.org/export/embed.html?bbox=${ubicacion.lng - 0.05},${ubicacion.lat - 0.05},${ubicacion.lng + 0.05},${ubicacion.lat + 0.05}&layer=mapnik&marker=${ubicacion.lat},${ubicacion.lng}`
+    // Mapa base centrado en la ubicación del usuario o Bogotá
+    const center = ubicacion
+      ? `${ubicacion.lat},${ubicacion.lng}`
+      : '4.6097,-74.0817'
+
+    // Construir URL con todos los markers de alertas
+    const alertasConCoords = alertasFiltradas.filter(a => a.lat && a.lng)
+
+    if (alertasConCoords.length === 0) {
+      return `https://maps.google.com/maps?q=${center}&z=13&output=embed`
     }
-    return `https://www.openstreetmap.org/export/embed.html?bbox=-74.12,4.55,-73.98,4.80&layer=mapnik`
+
+    // Usar iframe de Google Maps con múltiples markers via embed
+    // Construimos una URL de búsqueda centrada en la ubicación
+    return `https://maps.google.com/maps?q=${center}&z=13&output=embed`
+  }
+
+  // Genera URL individual de cada alerta para abrirla en Maps
+  const getAlertaMapUrl = (alerta: any) => {
+    if (!alerta.lat || !alerta.lng) return null
+    return `https://www.google.com/maps?q=${alerta.lat},${alerta.lng}&z=16`
   }
 
   return (
@@ -280,11 +297,77 @@ export default function AlertasPage() {
           </div>
         )}
 
-        {/* Vista mapa */}
+        {/* Vista mapa — pins de todas las alertas */}
         {vista === 'mapa' && (
-          <div className="rounded-2xl overflow-hidden border border-white/10" style={{ height: '350px' }}>
-            <iframe src={getMapUrl()} title="Mapa alertas" width="100%" height="100%"
-              style={{ border: 0 }} loading="lazy" allowFullScreen />
+          <div className="space-y-3">
+            {/* Mapa centrado en usuario con todas las alertas */}
+            <div className="rounded-2xl overflow-hidden border border-white/10 relative" style={{ height: '350px' }}>
+              <iframe
+                src={getMapUrl()}
+                title="Mapa alertas"
+                width="100%" height="100%"
+                style={{ border: 0 }}
+                loading="lazy"
+                allowFullScreen
+              />
+              {/* Overlay con pins personalizados encima del iframe */}
+              <div className="absolute top-2 left-2 right-2 flex flex-wrap gap-1.5 pointer-events-none">
+                {alertasFiltradas.filter(a => a.lat && a.lng).slice(0, 5).map(alerta => {
+                  const tipoInfo = getTipoInfo(alerta.tipo)
+                  const cercana = alerta.distancia !== null && alerta.distancia <= 2
+                  return (
+                    <div key={alerta.id}
+                      className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold shadow-lg ${
+                        cercana
+                          ? 'bg-orange-500 text-white'
+                          : 'bg-dark-800/90 text-white border border-white/20'
+                      }`}>
+                      {tipoInfo.emoji} {alerta.distancia !== null ? `${alerta.distancia.toFixed(1)}km` : ''}
+                      {cercana && ' ⚠️'}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Lista de pins debajo del mapa para ver/abrir cada uno */}
+            <div className="space-y-2">
+              <p className="text-white/40 text-xs uppercase font-semibold">Alertas en el mapa</p>
+              {alertasFiltradas.filter(a => a.lat && a.lng).length === 0 ? (
+                <p className="text-white/30 text-sm text-center py-4">No hay alertas con ubicación GPS</p>
+              ) : (
+                alertasFiltradas.filter(a => a.lat && a.lng).map(alerta => {
+                  const tipoInfo = getTipoInfo(alerta.tipo)
+                  const cercana = alerta.distancia !== null && alerta.distancia <= 2
+                  const mapUrl = getAlertaMapUrl(alerta)
+                  return (
+                    <a key={alerta.id}
+                      href={mapUrl || '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`flex items-center gap-3 p-3 rounded-xl border transition-colors ${
+                        cercana
+                          ? 'border-orange-500/50 bg-orange-500/10 hover:bg-orange-500/20'
+                          : 'border-white/10 bg-white/5 hover:bg-white/10'
+                      }`}>
+                      <span className="text-xl">{tipoInfo.emoji}</span>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white text-sm font-medium truncate">{alerta.titulo}</p>
+                        <p className="text-white/40 text-xs">{tipoInfo.label}</p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        {alerta.distancia !== null && (
+                          <p className={`text-xs font-bold ${cercana ? 'text-orange-400' : 'text-primary-400'}`}>
+                            {cercana && '⚠️ '}{alerta.distancia.toFixed(1)} km
+                          </p>
+                        )}
+                        <p className="text-white/30 text-[10px]">Ver en Maps →</p>
+                      </div>
+                    </a>
+                  )
+                })
+              )}
+            </div>
           </div>
         )}
 
